@@ -1,0 +1,23 @@
+# Seed report
+
+Row counts after `python -m scripts.seed --reset`.
+
+| table | sheet rows | database rows | match |
+|---|---:|---:|:---:|
+| departments | 11 | 11 | yes |
+| roles | 58 | 58 | yes |
+| employees | 745 | 745 | yes |
+| users | 745 | 745 | yes |
+| employee_assignments | 1,606 | 1,606 | yes |
+| salary_components | 14 | 14 | yes |
+| salary_revisions | 2,459 | 2,459 | yes |
+| salary_structures | 12,295 | 12,295 | yes |
+| performance_reviews | 1,740 | 1,740 | yes |
+| holidays | 19 | 19 | yes |
+| leave_types | 6 | 6 | yes |
+| leave_requests | 3,441 | 3,441 | yes |
+| leave_balances | 441 | 441 | yes |
+| attendance | 150,155 | 150,155 | yes |
+| tax_slabs | 14 | 14 | yes |
+| tax_parameters | 3 | 3 | yes |
+| statutory_rates | 11 | 11 | yes |
