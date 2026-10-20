@@ -9,6 +9,7 @@ from app.schemas.hr import (
     DepartmentOut,
     EmployeeCreate,
     EmployeeOut,
+    EmployeeSummary,
     EmployeeUpdate,
     Page,
     RoleOut,
@@ -18,7 +19,7 @@ from app.services import hr_service as svc
 router = APIRouter()
 
 
-@router.get("/employees", response_model=Page[EmployeeOut], tags=["Employees"], summary="List employees")
+@router.get("/employees", response_model=Page[EmployeeSummary], tags=["Employees"], summary="List employees")
 def list_employees(
     page: int = Query(1, ge=1),
     size: int = Query(20, ge=1, le=100),
@@ -63,11 +64,11 @@ def delete_employee(employee_id: str, db: Session = Depends(get_db)):
     return Response(status_code=204)
 
 
-@router.get("/employees/{employee_id}/team", response_model=Page[EmployeeOut], tags=["Employees"],
+@router.get("/employees/{employee_id}/team", response_model=Page[EmployeeSummary], tags=["Employees"],
             summary="Direct reports of an employee")
 def team(employee_id: str, page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=100),
-         db: Session = Depends(get_db)):
-    return svc.team_of(db, employee_id, page, size)
+         include_left: bool = False, db: Session = Depends(get_db)):
+    return svc.team_of(db, employee_id, page, size, include_left)
 
 
 @router.get("/employees/{employee_id}/assignments", response_model=list[AssignmentOut], tags=["Employees"],
@@ -87,7 +88,7 @@ def department(department_id: str, db: Session = Depends(get_db)):
     return svc.get_department(db, department_id)
 
 
-@router.get("/departments/{department_id}/employees", response_model=Page[EmployeeOut], tags=["Organisation"],
+@router.get("/departments/{department_id}/employees", response_model=Page[EmployeeSummary], tags=["Organisation"],
             summary="Employees of a department")
 def department_employees(department_id: str, page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=100),
                          db: Session = Depends(get_db)):

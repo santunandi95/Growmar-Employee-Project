@@ -32,7 +32,7 @@ def _database():
 def _clean():
     yield
     with engine.begin() as conn:
-        conn.execute(text("TRUNCATE employee_assignments, users, employees, roles, departments CASCADE"))
+        conn.execute(text("TRUNCATE salary_structures, salary_revisions, salary_components, employee_assignments, users, employees, roles, departments CASCADE"))
 
 
 @pytest.fixture

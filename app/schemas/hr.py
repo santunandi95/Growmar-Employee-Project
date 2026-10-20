@@ -68,6 +68,27 @@ class EmployeeOut(BaseModel):
     is_active: bool
 
 
+class EmployeeSummary(BaseModel):
+    """List shape: no sensitive fields (date of birth, gender, education, commute...)."""
+
+    model_config = ConfigDict(from_attributes=True)
+    employee_id: str
+    first_name: str
+    last_name: str
+    full_name: str
+    work_email: str
+    hire_date: date
+    exit_date: date | None = None
+    employment_status: str
+    employment_type: str | None = None
+    department_id: str
+    role_id: str
+    manager_id: str | None = None
+    work_location: str | None = None
+    work_mode: str | None = None
+    is_active: bool
+
+
 class AssignmentOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     assignment_id: str

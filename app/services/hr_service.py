@@ -5,6 +5,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.errors import conflict, invalid, not_found
 from app.models.hr import Department, Employee, EmployeeAssignment, Role
 from app.schemas.hr import EmployeeCreate, EmployeeUpdate
@@ -107,14 +108,20 @@ def update_employee(db: Session, employee_id: str, data: EmployeeUpdate) -> Empl
 
 
 def deactivate_employee(db: Session, employee_id: str) -> None:
+    """Soft delete: the row stays (payroll needs history); exit_date is set and is_active turns false."""
     emp = get_employee(db, employee_id)
-    emp.is_active = False  # soft delete: history stays
+    emp.is_active = False
+    if emp.exit_date is None:
+        emp.exit_date = max(get_settings().demo_today, emp.hire_date)
     db.commit()
 
 
-def team_of(db: Session, employee_id: str, page: int, size: int):
+def team_of(db: Session, employee_id: str, page: int, size: int, include_left: bool = False):
+    """Direct reports. People who have left are hidden unless include_left=true."""
     get_employee(db, employee_id)
     stmt = select(Employee).where(Employee.manager_id == employee_id).order_by(Employee.employee_id)
+    if not include_left:
+        stmt = stmt.where(Employee.is_active.is_(True))
     return paginate(db, stmt, page, size)
 
 

@@ -2,6 +2,9 @@
 
 Run inside Docker so the host name `db` resolves:
     docker compose exec api python -m scripts.seed --reset
+
+Everything is loaded in ONE transaction: the tables are cleared, then filled. If any step fails,
+the whole load is rolled back and the database keeps its previous content (no half-loaded tables).
 """
 import argparse
 import os
@@ -11,29 +14,34 @@ import bcrypt
 import pandas as pd
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import MetaData, func, insert, select, text, update
+from sqlalchemy import MetaData, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 import app.models  # noqa: F401
-from app.core.database import Base, engine
+from app.core.database import engine
 from app.models.hr import Department, Employee, EmployeeAssignment, Role, User
+from app.models.salary import SalaryComponent, SalaryRevision, SalaryStructure
 from scripts.common import ROOT, convert, load_sheet, raw_table
 
 BATCH = 5000
+# Loading order matters: parents before children (foreign keys).
 CORE = [  # (sheet, model)
     ("departments", Department),
     ("roles", Role),
     ("employees", Employee),
     ("users", User),
     ("employee_assignments", EmployeeAssignment),
+    ("salary_components", SalaryComponent),
+    ("salary_revisions", SalaryRevision),
+    ("salary_structures", SalaryStructure),
 ]
-# Staging tables loaded generically from sheet dtypes (formalised in Tasks 6-8 and 17).
+# Staging tables loaded generically from sheet dtypes (formalised in later tasks).
 RAW = [
-    "salary_components", "salary_revisions", "salary_structures", "performance_reviews",
-    "holidays", "leave_types", "leave_requests", "leave_balances", "attendance",
+    "performance_reviews", "holidays", "leave_types", "leave_requests", "leave_balances", "attendance",
     "tax_slabs", "tax_parameters", "statutory_rates",
 ]
 BCRYPT_ROUNDS = int(os.getenv("BCRYPT_ROUNDS", "10"))
+RAW_META = MetaData()
 
 
 def log(msg: str) -> None:
@@ -45,14 +53,18 @@ def bulk_insert(conn, table, rows: list[dict]) -> None:
         conn.execute(pg_insert(table).on_conflict_do_nothing(), rows[i:i + BATCH])
 
 
+def alembic_config() -> Config:
+    cfg = Config(str(ROOT / "alembic.ini"))
+    cfg.set_main_option("script_location", str(ROOT / "migrations"))
+    return cfg
+
+
 def reset_schema() -> None:
     log("reset: dropping all tables")
     with engine.begin() as conn:
         conn.execute(text("DROP SCHEMA public CASCADE"))
         conn.execute(text("CREATE SCHEMA public"))
-    cfg = Config(str(ROOT / "alembic.ini"))
-    cfg.set_main_option("script_location", str(ROOT / "migrations"))
-    command.upgrade(cfg, "head")
+    command.upgrade(alembic_config(), "head")
     log("reset: migrations applied")
 
 
@@ -61,10 +73,19 @@ def hash_password(employee_id: str) -> str:
     return bcrypt.hashpw(pw, bcrypt.gensalt(rounds=BCRYPT_ROUNDS)).decode()
 
 
-def employee_frame(df: pd.DataFrame) -> pd.DataFrame:
-    df = df.copy()
-    df["is_active"] = df["exit_date"].isna()
-    return df
+def ensure_raw_tables(conn) -> dict:
+    tables = {}
+    for name in RAW:
+        table = raw_table(name, load_sheet(name), RAW_META)
+        table.create(conn, checkfirst=True)
+        tables[name] = table
+    return tables
+
+
+def clear_tables(conn) -> None:
+    names = ", ".join(f'"{n}"' for n in [s for s, _ in CORE] + RAW)
+    conn.execute(text(f"TRUNCATE {names} CASCADE"))
+    log("cleared all managed tables")
 
 
 def seed_core(conn, with_extra: bool) -> None:
@@ -75,21 +96,20 @@ def seed_core(conn, with_extra: bool) -> None:
             if with_extra:
                 from scripts.extra_fake import generate
                 df = pd.concat([df, generate()], ignore_index=True)
-            df = employee_frame(df)
+            df = df.copy()
+            df["is_active"] = df["exit_date"].isna()
             rows = convert(df, table)
             managers = {r["employee_id"]: r["manager_id"] for r in rows if r["manager_id"]}
             for r in rows:  # pass 1: no manager (self-link)
                 r["manager_id"] = None
             bulk_insert(conn, table, rows)
             log(f"employees pass 1: {len(rows)} rows")
-            existing = set(conn.scalars(select(Employee.employee_id)))
-            stmt = update(Employee).where(Employee.employee_id == text(":eid")).values(manager_id=text(":mid"))
+            existing = {r["employee_id"] for r in rows}
             conn.execute(
                 text("UPDATE employees SET manager_id = :mid WHERE employee_id = :eid"),
                 [{"eid": e, "mid": m} for e, m in managers.items() if m in existing],
             )
             log(f"employees pass 2: {len(managers)} manager links")
-            _ = stmt
             continue
         if sheet == "users":
             df = df.copy()
@@ -105,12 +125,9 @@ def seed_core(conn, with_extra: bool) -> None:
         log(f"{sheet}: {len(rows)} rows")
 
 
-def seed_raw(conn) -> None:
-    md = MetaData()
-    for name in RAW:
+def seed_raw(conn, tables: dict) -> None:
+    for name, table in tables.items():
         df = load_sheet(name)
-        table = raw_table(name, df, md)
-        table.create(conn, checkfirst=True)
         bulk_insert(conn, table, convert(df, table))
         log(f"{name}: {len(df)} rows")
 
@@ -139,12 +156,12 @@ def main() -> None:
     if args.reset:
         reset_schema()
     else:
-        cfg = Config(str(ROOT / "alembic.ini"))
-        cfg.set_main_option("script_location", str(ROOT / "migrations"))
-        command.upgrade(cfg, "head")
-    with engine.begin() as conn:
+        command.upgrade(alembic_config(), "head")
+    with engine.begin() as conn:  # one transaction: all or nothing
+        raw_tables = ensure_raw_tables(conn)
+        clear_tables(conn)
         seed_core(conn, args.with_extra)
-        seed_raw(conn)
+        seed_raw(conn, raw_tables)
     with engine.connect() as conn:
         table = row_count_table(conn, args.with_extra)
     print("\n" + table)
@@ -155,4 +172,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-    _ = (Base, func, insert)

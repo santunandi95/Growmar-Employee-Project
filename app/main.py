@@ -2,7 +2,7 @@ import logging
 
 from fastapi import APIRouter, FastAPI
 
-from app.api import health, hr
+from app.api import health, hr, salary
 from app.core import errors
 from app.core.config import get_settings
 
@@ -20,4 +20,5 @@ errors.register(app)
 v1 = APIRouter(prefix="/api/v1")
 v1.include_router(health.router)
 v1.include_router(hr.router)
+v1.include_router(salary.router)
 app.include_router(v1)

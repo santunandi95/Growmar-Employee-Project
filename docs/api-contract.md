@@ -20,7 +20,7 @@ Status: **built** = implemented and tested, **planned** = in a later task.
 | Employees | `GET /employees/me` | planned (Task 5, needs login) |
 | Organisation | `GET /departments`, `GET /departments/{id}`, `GET /departments/{id}/employees`, `GET /roles` | built (Task 3) |
 | Users (admin) | `GET /users`, `POST /users`, `PATCH /users/{id}` | planned |
-| Salary | `GET /salary/components`, `GET /employees/{id}/salary`, `GET /employees/{id}/salary/history`, `POST /employees/{id}/salary/revisions` | planned |
+| Salary | `GET /salary/components`, `GET /employees/{id}/salary?on_date=`, `GET /employees/{id}/salary/history`, `POST /employees/{id}/salary/revisions` | built (Task 5) |
 | Attendance | `GET /attendance`, `POST /attendance`, `GET /attendance/summary?employee=me&month=2026-09` | planned |
 | Leave | `GET /leave/types`, `GET /leave/balance?employee=me`, `GET/POST /leave/requests`, `POST /leave/requests/{id}/approve\|reject\|cancel`, `GET /holidays` | planned |
 | Payroll | `POST /payroll/calculate`, `POST/GET /payroll/runs`, `GET /payroll/runs/{id}`, `GET /payroll/runs/{id}/items`, `POST /payroll/runs/{id}/approve`, `GET/POST /payroll/adjustments` | planned |
@@ -56,5 +56,28 @@ Rules: valid e-mail, non-empty names, `hire_date` not after `DEMO_TODAY` (2026-0
 Any subset of: names, `work_email`, `hire_date`, `exit_date`, `department_id`, `role_id`, `manager_id`, `employment_status`, `employment_type`, `work_location`, `work_mode`.
 
 ### `DELETE /employees/{id}` -> 204 (soft delete)
+Sets `is_active=false` and `exit_date` (today = `DEMO_TODAY`, kept if already set). The row stays because payroll needs history.
+
+### Lists hide sensitive fields
+`GET /employees`, `/employees/{id}/team` and `/departments/{id}/employees` return a summary (no `date_of_birth`, `gender`, `highest_education`, `commute_distance_km`, `notice_period_days`). Only `GET /employees/{id}` returns the full record.
+
+### `GET /employees/{id}/team?include_left=false`
+Direct reports (paged). People who have left are hidden unless `include_left=true`: a team screen should show who is working today, while history views can ask for everyone.
+
+### `GET /employees/{id}/salary?on_date=2026-01-01`
+Default date is `DEMO_TODAY`. Both ends of a pay period are inclusive.
+```json
+{"employee_id": "EMP-0002", "on_date": "2026-01-01", "revision_id": "SR-00002", "effective_from": "2026-01-01",
+ "effective_to": null, "monthly_fixed_gross": "60000.00",
+ "components": [{"component_id": "BASIC", "monthly_amount": "24000.00", "...": "..."}]}
+```
+### `GET /employees/{id}/salary/history`
+Every revision with `revision_reason`, `previous_annual_fixed`, `new_annual_fixed`, `pct_change`.
+
+### `POST /employees/{id}/salary/revisions` -> 201
+```json
+{"effective_from": "2026-04-01", "new_annual_fixed": "792000.00", "revision_reason": "Promotion", "approved_by": "U-0001"}
+```
+Closes the current rows on 2026-03-31 and opens BASIC 40%, HRA 50% of basic, CONV 1,600 (800 below 20,000), MED 1,250 (0 below 20,000), SPECIAL = balance. Errors: 422 (not the 1st of a month, before hire, after exit, amount <= 0, empty reason), 409 (overlaps an existing period), 404 (unknown employee).
 ### `GET /employees/{id}/team`: direct reports (paged). `GET /employees/{id}/assignments`: role/department/manager history.
 ### `GET /departments`, `GET /departments/{id}`, `GET /departments/{id}/employees` (paged), `GET /roles?department_id=`

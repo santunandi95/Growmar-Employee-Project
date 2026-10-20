@@ -85,6 +85,7 @@ def test_delete_is_soft(client, org):
     assert client.delete(f"{API}/employees/EMP-0002").status_code == 204
     r = client.get(f"{API}/employees/EMP-0002")
     assert r.status_code == 200 and r.json()["is_active"] is False
+    assert r.json()["exit_date"] == "2026-09-30"  # exit_date set, row kept
     assert client.get(f"{API}/employees?is_active=false").json()["total"] == 1
     assert client.delete(f"{API}/employees/EMP-9999").status_code == 404
 
