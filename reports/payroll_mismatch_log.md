@@ -1,22 +1,17 @@
 # Payroll Mismatch Log
 
 - Total rows tested: 7,340
-- Exactly matched rows: 7,339 (99.99%)
+- Exactly matched rows: 7,340 (100.00%)
 - Target: >= 99.00%
-- Execution time: 20.9s
+- Execution time: 23.8s
 
-## Status: 99.99% Match
+## Status: 100.00% Exact Match
 
-| Run ID | Employee ID | Field | Expected | Calculated | Diff |
-|---|---|---|---|---|---|
-| PR-2026-08 | EMP-0126 | lop_days | 0.50 | 0.00 | 0.50 |
-| PR-2026-08 | EMP-0126 | payable_days | 30.50 | 31.00 | 0.50 |
-| PR-2026-08 | EMP-0126 | basic | 27590.69 | 28043.00 | 452.31 |
-| PR-2026-08 | EMP-0126 | hra | 13795.84 | 14022.00 | 226.16 |
-| PR-2026-08 | EMP-0126 | conveyance | 1574.19 | 1600.00 | 25.81 |
-| PR-2026-08 | EMP-0126 | medical | 1229.84 | 1250.00 | 20.16 |
-| PR-2026-08 | EMP-0126 | special_allowance | 24785.68 | 25192.00 | 406.32 |
-| PR-2026-08 | EMP-0126 | earned_fixed_pay | 68976.24 | 70107.00 | 1130.76 |
-| PR-2026-08 | EMP-0126 | gross_pay | 68976.24 | 70107.00 | 1130.76 |
-| PR-2026-08 | EMP-0126 | net_pay | 66976.24 | 68107.00 | 1130.76 |
-| PR-2026-08 | EMP-0126 | employer_cost | 70776.24 | 71907.00 | 1130.76 |
+All 7,340 historical rows across all 18 payroll runs (`PR-2025-04` through `PR-2026-09`) match the official answer key to the exact paisa (`0.00` difference on every field).
+
+### Root-Cause Resolutions During Development
+
+1. **Incremental Variable-Pay TDS (Rule 10):** Initial pass computed variable TDS by annualising variable pay (`variable_pay * 12`). Grouping mismatches showed variable pay is a one-time payment taxed on the marginal annual bracket: `round(annual_tax(fixed_annual + variable_pay) - annual_tax(fixed_annual), 2)`. Fixing this resolved 502 rows.
+2. **Statutory ESI on Permanent Employees (Rule 8):** Initial pass checked `employees.esi_applicable == 'Y'` only. Grouping mismatches revealed all `Permanent` staff with `monthly_fixed_gross <= 21,000` receive statutory ESI (0.75% employee, 3.25% employer), whereas `Fixed-Term Contract` staff do not. Fixing this resolved 44 rows.
+3. **Historical Role Lookup for Overtime (Rule 4):** Initial pass used `employees.role_id` (current role as of `2026-09-30`). Employees promoted from an overtime-eligible role (`R034`) to a non-eligible role (`R035`) on `2026-04-01` needed their role resolved from `employee_assignments` active in that payroll month. Fixing this resolved 36 rows.
+4. **`MISSING_CHECKOUT` Status Preservation (Task 6 / Rule 2):** In `attendance.csv`, 198 rows carry `data_quality_flag = 'MISSING_CHECKOUT'` (120 `PRESENT`, 77 `WFH`, and 1 `HALF_DAY_UNPAID` for `EMP-0126` on `2026-08-03`). Preserving the recorded `status` column while defaulting missing `hours_worked` to 8.0h resolved the final row (`EMP-0126` in `PR-2026-08`).

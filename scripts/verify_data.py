@@ -1,25 +1,32 @@
-"""Five data-integrity checks on the loaded database.  Usage: python -m scripts.verify_data
+"""Data-integrity and payroll-answer-key verifier.
 
+Usage:
+  python -m scripts.verify_data
+  python -m scripts.verify_data payroll reports/evidence/payroll_check.csv
+  python verify_ledgerforge.py payroll reports/evidence/payroll_check.csv
+
+Checks (default):
 1. COUNTS    - row counts equal the sheet row counts. Protects against a partial or duplicated load.
 2. ORG LINKS - every manager/department/role reference exists, nobody manages themselves.
-              Protects reporting lines and team lists.
 3. DATES     - nobody exits before being hired; assignments and pay periods never end before they start.
-              Protects payroll day counts.
 4. PAY       - every employee has pay; for one employee/component pay periods never overlap and never leave a gap.
-              Protects "what was the pay on date X" answers.
 5. MONEY     - no negative pay amounts and revision percentages match old/new annual pay.
-              Protects totals from silent errors.
-Exit code is 1 if any check fails.
 """
+from decimal import Decimal
+from pathlib import Path
 import sys
 
+import pandas as pd
 from sqlalchemy import text
 
 from app.core.database import engine
-from scripts.common import load_sheet
+from scripts.common import ROOT, load_sheet
 
-COUNT_TABLES = ["departments", "roles", "employees", "users", "employee_assignments",
-                "salary_components", "salary_revisions", "salary_structures"]
+COUNT_TABLES = [
+    "departments", "roles", "employees", "users", "employee_assignments",
+    "salary_components", "salary_revisions", "salary_structures",
+    "holidays", "leave_types", "leave_requests", "leave_balances", "attendance", "payroll_runs",
+]
 
 
 def scalar(conn, sql: str):
@@ -29,8 +36,11 @@ def scalar(conn, sql: str):
 def run() -> list[tuple[str, bool, str]]:
     results = []
     with engine.connect() as c:
-        bad = [f"{t}: {len(load_sheet(t))}!={scalar(c, f'select count(*) from {t}')}" for t in COUNT_TABLES
-               if len(load_sheet(t)) != scalar(c, f"select count(*) from {t}")]
+        bad = [
+            f"{t}: {len(load_sheet(t))}!={scalar(c, f'select count(*) from {t}')}"
+            for t in COUNT_TABLES
+            if len(load_sheet(t)) != scalar(c, f"select count(*) from {t}")
+        ]
         results.append(("COUNTS", not bad, "; ".join(bad) or "all tables match the sheets"))
 
         n = scalar(c, """select count(*) from employees e
@@ -66,7 +76,66 @@ def run() -> list[tuple[str, bool, str]]:
     return results
 
 
+def verify_payroll_csv(csv_path: str) -> int:
+    path = Path(csv_path)
+    if not path.exists():
+        print(f"FAIL  FILE       {csv_path} not found")
+        return 1
+
+    fixt = ROOT / "tests" / "fixtures" / "payroll_items.csv"
+    if not fixt.exists():
+        fixt = ROOT / "data" / "seed" / "csv" / "payroll_items.csv"
+    runs_fixt = ROOT / "tests" / "fixtures" / "payroll_runs.csv"
+    if not runs_fixt.exists():
+        runs_fixt = ROOT / "data" / "seed" / "csv" / "payroll_runs.csv"
+
+    sub = pd.read_csv(path)
+    ans = pd.read_csv(fixt)
+    runs_ans = pd.read_csv(runs_fixt)
+
+    merged = ans.merge(
+        sub[["run_id", "employee_id", "gross_pay", "total_deductions", "net_pay"]],
+        on=["run_id", "employee_id"],
+        suffixes=("_exp", "_calc"),
+        how="left",
+    )
+
+    total = len(ans)
+    matched = 0
+    for _, r in merged.iterrows():
+        if pd.isna(r["gross_pay_calc"]):
+            continue
+        dg = abs(Decimal(str(r["gross_pay_exp"])).quantize(Decimal("0.01")) - Decimal(str(r["gross_pay_calc"])).quantize(Decimal("0.01")))
+        dd = abs(Decimal(str(r["total_deductions_exp"])).quantize(Decimal("0.01")) - Decimal(str(r["total_deductions_calc"])).quantize(Decimal("0.01")))
+        dn = abs(Decimal(str(r["net_pay_exp"])).quantize(Decimal("0.01")) - Decimal(str(r["net_pay_calc"])).quantize(Decimal("0.01")))
+        if dg <= Decimal("0.01") and dd <= Decimal("0.01") and dn <= Decimal("0.01"):
+            matched += 1
+
+    pct = (matched / total) * 100 if total else 0.0
+    rows_ok = pct >= 99.0
+
+    # Check run totals within 1.00
+    bad_runs = 0
+    for _, rr in runs_ans.iterrows():
+        rid = rr["run_id"]
+        sub_r = sub[sub["run_id"] == rid]
+        g_sum = sum(Decimal(str(v)).quantize(Decimal("0.01")) for v in sub_r["gross_pay"])
+        n_sum = sum(Decimal(str(v)).quantize(Decimal("0.01")) for v in sub_r["net_pay"])
+        if abs(g_sum - Decimal(str(rr["total_gross"])).quantize(Decimal("0.01"))) > Decimal("1.00"):
+            bad_runs += 1
+        elif abs(n_sum - Decimal(str(rr["total_net"])).quantize(Decimal("0.01"))) > Decimal("1.00"):
+            bad_runs += 1
+
+    runs_ok = bad_runs == 0
+    print(f"{'PASS' if rows_ok else 'FAIL'}  PAYROLL ROWS   {matched}/{total} rows match within 0.01 ({pct:.2f}%, target >= 99.00%)")
+    print(f"{'PASS' if runs_ok else 'FAIL'}  RUN TOTALS     {len(runs_ans) - bad_runs}/{len(runs_ans)} payroll runs match official totals within 1.00")
+    return 0 if (rows_ok and runs_ok) else 1
+
+
 def main() -> None:
+    if len(sys.argv) >= 3 and sys.argv[1].lower() == "payroll":
+        sys.exit(verify_payroll_csv(sys.argv[2]))
+
     results = run()
     width = max(len(n) for n, _, _ in results)
     for name, ok, detail in results:
