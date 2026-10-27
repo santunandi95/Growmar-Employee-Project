@@ -21,6 +21,8 @@ import app.models  # noqa: F401
 from app.core.database import engine
 from app.models.hr import Department, Employee, EmployeeAssignment, Role, User
 from app.models.salary import SalaryComponent, SalaryRevision, SalaryStructure
+from app.models.attendance import Attendance, Holiday, LeaveBalance, LeaveRequest, LeaveType
+from app.models.payroll import PayrollAdjustment, PayrollItem, PayrollRun
 from scripts.common import ROOT, convert, load_sheet, raw_table
 
 BATCH = 5000
@@ -34,10 +36,16 @@ CORE = [  # (sheet, model)
     ("salary_components", SalaryComponent),
     ("salary_revisions", SalaryRevision),
     ("salary_structures", SalaryStructure),
+    ("holidays", Holiday),
+    ("leave_types", LeaveType),
+    ("leave_requests", LeaveRequest),
+    ("leave_balances", LeaveBalance),
+    ("attendance", Attendance),
+    ("payroll_runs", PayrollRun),
 ]
 # Staging tables loaded generically from sheet dtypes (formalised in later tasks).
 RAW = [
-    "performance_reviews", "holidays", "leave_types", "leave_requests", "leave_balances", "attendance",
+    "performance_reviews",
     "tax_slabs", "tax_parameters", "statutory_rates",
 ]
 BCRYPT_ROUNDS = int(os.getenv("BCRYPT_ROUNDS", "10"))
@@ -83,7 +91,7 @@ def ensure_raw_tables(conn) -> dict:
 
 
 def clear_tables(conn) -> None:
-    names = ", ".join(f'"{n}"' for n in [s for s, _ in CORE] + RAW)
+    names = ", ".join(f'"{n}"' for n in ["payroll_adjustments", "payroll_items"] + [s for s, _ in CORE] + RAW)
     conn.execute(text(f"TRUNCATE {names} CASCADE"))
     log("cleared all managed tables")
 
@@ -119,6 +127,49 @@ def seed_core(conn, with_extra: bool) -> None:
             rows = convert(df, table)
             for r in rows:
                 r["password_hash"] = hash_password(r["employee_id"])
+        elif sheet == "attendance":
+            # Load in chunks to keep memory reasonable (150k rows)
+            df = df.copy()
+            # data_quality_flag column is float NaN -> convert to str or None
+            df["data_quality_flag"] = df["data_quality_flag"].where(df["data_quality_flag"].notna(), None)
+            df["leave_type_code"] = df["leave_type_code"].where(df["leave_type_code"].notna(), None)
+            rows = convert(df, table)
+            for i in range(0, len(rows), BATCH):
+                conn.execute(pg_insert(table).on_conflict_do_nothing(), rows[i:i + BATCH])
+            log(f"{sheet}: {len(rows)} rows (chunked)")
+            continue
+        elif sheet == "leave_requests":
+            df = df.copy()
+            df["approver_id"] = df["approver_id"].where(df["approver_id"].notna(), None)
+            df["decided_on"] = df["decided_on"].where(df["decided_on"].notna(), None)
+            rows = convert(df, table)
+        elif sheet == "payroll_runs":
+            df = df.copy()
+            # pay_date can be NaT for last run
+            df["pay_date"] = df["pay_date"].where(df["pay_date"].notna(), None)
+            rows = convert(df, table)
+            bulk_insert(conn, table, rows)
+            log(f"{sheet}: {len(rows)} rows")
+            # Seed adjustments from tests/fixtures/payroll_items.csv
+            fixt = ROOT / "tests" / "fixtures" / "payroll_items.csv"
+            if not fixt.exists():
+                fixt = ROOT / "data" / "seed" / "csv" / "payroll_items.csv"
+            if fixt.exists():
+                pi_df = pd.read_csv(fixt)
+                adj_df = pi_df[(pi_df["variable_pay"] > 0) | (pi_df["other_deductions"] > 0)].copy()
+                adj_rows = []
+                for _, r in adj_df.iterrows():
+                    adj_rows.append({
+                        "run_id": r["run_id"],
+                        "employee_id": r["employee_id"],
+                        "variable_pay": r["variable_pay"],
+                        "variable_pay_type": r["variable_pay_type"] if pd.notna(r["variable_pay_type"]) else None,
+                        "other_deductions": r["other_deductions"],
+                    })
+                adj_table = PayrollAdjustment.__table__
+                bulk_insert(conn, adj_table, convert(pd.DataFrame(adj_rows), adj_table))
+                log(f"payroll_adjustments: {len(adj_rows)} rows")
+            continue
         else:
             rows = convert(df, table)
         bulk_insert(conn, table, rows)

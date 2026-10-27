@@ -21,9 +21,9 @@ Status: **built** = implemented and tested, **planned** = in a later task.
 | Organisation | `GET /departments`, `GET /departments/{id}`, `GET /departments/{id}/employees`, `GET /roles` | built (Task 3) |
 | Users (admin) | `GET /users`, `POST /users`, `PATCH /users/{id}` | planned |
 | Salary | `GET /salary/components`, `GET /employees/{id}/salary?on_date=`, `GET /employees/{id}/salary/history`, `POST /employees/{id}/salary/revisions` | built (Task 5) |
-| Attendance | `GET /attendance`, `POST /attendance`, `GET /attendance/summary?employee=me&month=2026-09` | planned |
-| Leave | `GET /leave/types`, `GET /leave/balance?employee=me`, `GET/POST /leave/requests`, `POST /leave/requests/{id}/approve\|reject\|cancel`, `GET /holidays` | planned |
-| Payroll | `POST /payroll/calculate`, `POST/GET /payroll/runs`, `GET /payroll/runs/{id}`, `GET /payroll/runs/{id}/items`, `POST /payroll/runs/{id}/approve`, `GET/POST /payroll/adjustments` | planned |
+| Attendance | `GET /attendance`, `GET /attendance/summary`, `GET /attendance/holidays` | built (Task 6) |
+| Leave | `GET /attendance/leave/types`, `GET /attendance/leave/balance`, `GET/POST /attendance/leave/requests`, `POST /attendance/leave/requests/{id}/approve\|reject\|cancel` | built (Task 6) |
+| Payroll | `POST /payroll/calculate`, `GET /payroll/runs`, `GET /payroll/runs/{id}`, `GET /payroll/runs/{id}/items`, `GET /payroll/items/{employee_id}` | built (Task 7) |
 | Payslips | `GET /payslips/{employee_id}/{month}`, `.../pdf`, `POST /payslips/batch` | planned |
 | Accounting | `GET /accounting/accounts`, `GET /accounting/accounts/{code}/balance?as_of=`, `GET/POST /accounting/journal-entries`, `GET /accounting/journal-entries/{id}`, `POST .../reverse` | planned |
 | Business | `GET/POST /clients`, `/vendors`, `/expenses`, `POST /expenses/{id}/pay`, `GET/POST /invoices`, `GET /invoices/{id}`, `POST /invoices/{id}/send`, `POST /invoices/{id}/payments` | planned |
