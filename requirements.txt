@@ -13,3 +13,8 @@ Faker==33.1.0
 pytest==8.3.4
 pytest-cov==6.0.0
 httpx==0.28.1
+weasyprint==62.3
+pydyf==0.11.0
+Jinja2==3.1.4
+PyJWT==2.10.1
+pypdf==5.1.0

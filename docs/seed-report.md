@@ -18,6 +18,13 @@ Row counts after `python -m scripts.seed --reset`.
 | leave_balances | 441 | 441 | yes |
 | attendance | 150,155 | 150,155 | yes |
 | payroll_runs | 18 | 18 | yes |
+| chart_of_accounts | 47 | 47 | yes |
+| journal_entries | 2,524 | 2,524 | yes |
+| journal_lines | 6,784 | 6,784 | yes |
+| clients | 28 | 28 | yes |
+| invoices | 743 | 743 | yes |
+| invoice_items | 1,542 | 1,542 | yes |
+| invoice_payments | 709 | 709 | yes |
 | performance_reviews | 1,740 | 1,740 | yes |
 | tax_slabs | 14 | 14 | yes |
 | tax_parameters | 3 | 3 | yes |

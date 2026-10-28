@@ -1,7 +1,7 @@
 # LedgerForge: Core Payroll, Accounting & Employee Data Engine
 
 WorkforceOS · Section 1 · Zenith Nova Technologies Pvt Ltd (fictional, fake data only).
-FastAPI + PostgreSQL 16, run with Docker Compose. Status: **Phase 2 (Tasks 6–7 complete: Attendance, Leave & Payroll Engine)**.
+FastAPI + PostgreSQL 16, run with Docker Compose. Status: **Phase 2 Complete (Tasks 1–10: Foundation, Attendance, Leave, Payroll Engine, Payslip PDFs, Double-Entry Ledger & Billing/Receivables)**.
 
 ## Run this project in 10 steps
 1. Install Git, Docker Desktop (running) and VS Code.
@@ -9,28 +9,24 @@ FastAPI + PostgreSQL 16, run with Docker Compose. Status: **Phase 2 (Tasks 6–7
 3. `cd Growmar-Employee-Project`
 4. `Copy-Item .env.example .env` (Linux/Mac: `cp .env.example .env`). `.env` is never committed.
 5. `docker compose up --build` (leave it running; API on port 8000, Postgres on 5432).
-6. In a second terminal: `docker compose exec api python -m scripts.seed --reset` (loads the whole company, ~41 s).
-7. `docker compose exec api python -m scripts.verify_data` (five integrity checks, all say PASS).
+6. In a second terminal: `docker compose exec api python -m scripts.seed --reset` (loads all 21 tables, ~42 s).
+7. `docker compose exec api python -m scripts.verify_data` (five integrity checks across all 21 tables, all say PASS).
 8. `docker compose exec api python -m scripts.run_payroll_history` and `docker compose exec api python verify_ledgerforge.py payroll reports/evidence/payroll_check.csv` (verifies all 7,340 payroll rows).
-9. `docker compose exec api pytest -q` (all 101 tests pass).
-10. Stop with `docker compose down` (add `-v` to also delete the database).
+9. `docker compose exec api python -m scripts.export_csv` and `docker compose exec api python verify_ledgerforge.py checks --data exports/` (runs Check 1, Check 2, and Check 3 — all say PASS).
+10. `docker compose exec api pytest -q` (all 114 tests pass). Stop with `docker compose down`.
 
 Details:
 - The DB host inside Compose is `db` (the service name), not `localhost`. From your PC use `localhost:5432` (user `wos`, db `ledgerforge`), e.g. in DBeaver.
 - Health: http://localhost:8000/api/v1/health
 
-## Load the master dataset & verify payroll
+## Load the master dataset & run all verifications
 ```bash
-docker compose exec api python -m scripts.seed --reset      # rebuild schema + load workbook 01
-docker compose exec api python -m scripts.seed              # safe to run again: clears and reloads, same counts
-docker compose exec api python -m scripts.seed --reset --with-extra   # + 50 Faker employees (seed 2026)
-docker compose exec api python -m scripts.run_payroll_history         # runs all 7,340 rows -> reports/evidence/payroll_check.csv
+docker compose exec api python -m scripts.seed --reset      # rebuild schema + load all 21 sheets from workbook 01
+docker compose exec api python -m scripts.verify_data       # 5 data-integrity checks across all 21 tables
+docker compose exec api python -m scripts.run_payroll_history
 docker compose exec api python verify_ledgerforge.py payroll reports/evidence/payroll_check.csv
-```
-The loader runs in **one transaction** (clear every table, then load in foreign-key order: departments, roles, employees, users, assignments, salary components, revisions, structures, holidays, leave types, leave requests, leave balances, attendance in 5,000-row chunks, payroll runs, adjustments, ...). If anything fails the transaction rolls back, so there is never a half-loaded table. Row counts are written to [docs/seed-report.md](docs/seed-report.md).
-
-## Tests
-```bash
+docker compose exec api python -m scripts.export_csv
+docker compose exec api python verify_ledgerforge.py checks --data exports/
 docker compose exec api pytest -v
 ```
 Tests use a throw-away database `ledgerforge_test`; your live data is untouched.
@@ -65,18 +61,57 @@ Counted directly from `data/seed/csv/attendance.csv` for September 2026 (21 work
 ### Think for Yourself: Why `0.1 + 0.2` Fails in Binary Floating-Point
 Binary floating-point (`float`) represents numbers in base-2 fractions (`1/2, 1/4, 1/8...`). Neither `0.1` (`1/10`) nor `0.2` (`1/5`) has a finite representation in base 2, causing rounding drift that accumulates across thousands of payslips:
 ```python
->>> 0.1 + 0.2
-0.30000000000000004
 >>> 0.1 + 0.2 == 0.3
 False
-
->>> from decimal import Decimal, ROUND_HALF_UP
->>> Decimal("0.1") + Decimal("0.2")
-Decimal('0.3')
+>>> from decimal import Decimal
 >>> Decimal("0.1") + Decimal("0.2") == Decimal("0.3")
 True
 ```
-LedgerForge uses `Decimal` with `ROUND_HALF_UP` (`NUMERIC(14,2)` in PostgreSQL) for every currency calculation.
+LedgerForge uses `Decimal` with `ROUND_HALF_UP` (`NUMERIC` in PostgreSQL) for every currency calculation.
+
+---
+
+## Task 8 Evidence: Payslip PDFs vs `payroll_items.csv` (`PR-2026-09`)
+
+Verified across 3 employees (`EMP-0002`, `EMP-0013`, `EMP-0092`) comparing rendered WeasyPrint PDFs against `payroll_items.csv`:
+
+| Employee | Name | Gross Pay (PDF / CSV) | Total Deductions (PDF / CSV) | Net Pay (PDF / CSV) | Match |
+|---|---|---:|---:|---:|:---:|
+| **EMP-0002** | Jatin Jayaraman | `₹ 1,59,050.00` / `1,59,050.00` | `₹ 16,449.07` / `16,449.07` | `₹ 1,42,600.93` / `1,42,600.93` | YES |
+| **EMP-0013** | Mohan Annamalai | `₹ 1,41,568.60` / `1,41,568.60` | `₹ 2,000.00` / `2,000.00` | `₹ 1,39,568.60` / `1,39,568.60` | YES |
+| **EMP-0092** | Keerthi Karthikeyan | `₹ 79,587.85` / `79,587.85` | `₹ 2,000.00` / `2,000.00` | `₹ 77,587.85` / `77,587.85` | YES |
+
+Sample files saved in [`reports/evidence/EMP-0002_2026-09.pdf`](reports/evidence/EMP-0002_2026-09.pdf) and [`reports/evidence/EMP-0002_2026-09.json`](reports/evidence/EMP-0002_2026-09.json).
+
+---
+
+## Task 9 Notes: Double-Entry Bookkeeping in 5 Lines & Why Posted Entries Are Immutable
+
+### Explaining Debit and Credit in 5 Lines
+1. Every financial event touches at least two accounts: where value came from (**Credit**) and where value went (**Debit**).
+2. **Assets** (like Bank `1001` or Receivables `1100`) and **Expenses** (like Salaries `5001`–`5005`) increase with a **Debit** and decrease with a **Credit**.
+3. **Liabilities** (like Salaries Payable `2100`, PF `2110`, GST `2200`), **Equity** (`3000`), and **Income/Revenue** (`4001`–`4004`) increase with a **Credit** and decrease with a **Debit**.
+4. In every single journal entry, the sum of all Debit lines must equal the sum of all Credit lines to the exact paisa (`total_debit == total_credit`).
+5. Because every entry is balanced, the sum of all debits across the entire company ledger always equals the sum of all credits (**Trial Balance** = `₹ 5,29,81,04,813.57`).
+
+### Think for Yourself: Why Posted Entries Are Never Edited or Deleted
+In real accounting systems, editing or deleting a posted journal entry would silently rewrite history after tax filings, bank reconciliations, or audits have already relied on those numbers. Instead, LedgerForge enforces immutability at three levels (HTTP `409 CONFLICT`, SQLAlchemy `before_update`/`before_delete` hooks, and PostgreSQL `BEFORE UPDATE OR DELETE` triggers) and fixes mistakes exclusively by posting a **reversing entry** (`POST /api/v1/ledger/journal-entries/{id}/reverse`) with debits and credits swapped, preserving a complete, tamper-proof audit trail.
+
+---
+
+## Task 10 Notes: Invoices, Receivables & Cancelling a `SENT` Invoice
+
+### Think for Yourself: What Happens When a `SENT` Invoice Is Cancelled?
+- A `DRAFT` invoice has not been sent to the client and has no ledger entry (`ledger_entry_id IS NULL`), so cancelling it simply sets `status = 'CANCELLED'` and `balance_due = 0.00`.
+- Once an invoice is `SENT`, it has already posted a journal entry debiting `1100 Accounts Receivable` and crediting Revenue (`4001`–`4004`) + `2200 GST Output`. Because posted journal entries are immutable, cancelling an unpaid `SENT` (or `OVERDUE`) invoice automatically posts a **reversing journal entry** (`reverses_entry_id = invoice.ledger_entry_id`) that credits `1100` and debits Revenue + GST Output, bringing the customer's receivable balance back to `0.00` without altering historical entries.
+- If an invoice already has payments recorded against it (`PARTIALLY_PAID` or `PAID`), direct cancellation is refused (`422`); a credit note or refund must be issued instead.
+
+### Verification Output (`verify_ledgerforge.py checks --data exports/`)
+```text
+PASS  CHECK 1 (LEDGER TRIAL BALANCE)  entries=2524, lines=6784, total_debit=5,298,104,813.57, total_credit=5,298,104,813.57, unbalanced_entries=0
+PASS  CHECK 2 (PAYROLL -> LEDGER)     18/18 payroll runs reconcile with PAYROLL_RUN journal entries (diff=0.00)
+PASS  CHECK 3 (RECEIVABLES -> 1100)   ledger_1100=139,394,278.00, open_invoices_due=139,394,278.00 (62 open), diff=0.00, draft_or_cancelled_posted=0
+```
 
 ---
 
@@ -87,6 +122,9 @@ LedgerForge uses `Decimal` with `ROUND_HALF_UP` (`NUMERIC(14,2)` in PostgreSQL) 
 - [Seed report](docs/seed-report.md)
 - [Payroll mismatch log](reports/payroll_mismatch_log.md) (**100.00% exact match** over 7,340 rows)
 - [Historical payroll check evidence](reports/evidence/payroll_check.csv)
+- [Sample Payslip PDF (`EMP-0002`, `2026-09`)](reports/evidence/EMP-0002_2026-09.pdf) & [JSON](reports/evidence/EMP-0002_2026-09.json)
+- [Sample Payroll Journal Entry (`JE-000105` / `PR-2025-04`)](reports/evidence/je_payroll_sample.txt)
+- [Checks 1–3 & Receivables Evidence](reports/evidence/checks_output.txt)
 
 ## Assumptions
 - **Missing check-out rule (Task 6):** In `attendance.csv`, 198 rows have `data_quality_flag = 'MISSING_CHECKOUT'` (120 `PRESENT`, 77 `WFH`, and 1 `HALF_DAY_UNPAID` for `EMP-0126` on `2026-08-03`). We preserve the recorded `status` column as-is (so `PRESENT` and `WFH` days are paid in full without penalty, and `HALF_DAY_UNPAID` retains its 0.5 LOP), while defaulting any blank `status` or `'MISSING_CHECKOUT'` status to full-day `PRESENT`.

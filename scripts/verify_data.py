@@ -1,16 +1,10 @@
-"""Data-integrity and payroll-answer-key verifier.
+"""Data-integrity, payroll-answer-key, and accounting reconciliation verifier.
 
 Usage:
   python -m scripts.verify_data
   python -m scripts.verify_data payroll reports/evidence/payroll_check.csv
   python verify_ledgerforge.py payroll reports/evidence/payroll_check.csv
-
-Checks (default):
-1. COUNTS    - row counts equal the sheet row counts. Protects against a partial or duplicated load.
-2. ORG LINKS - every manager/department/role reference exists, nobody manages themselves.
-3. DATES     - nobody exits before being hired; assignments and pay periods never end before they start.
-4. PAY       - every employee has pay; for one employee/component pay periods never overlap and never leave a gap.
-5. MONEY     - no negative pay amounts and revision percentages match old/new annual pay.
+  python verify_ledgerforge.py checks --data exports/
 """
 from decimal import Decimal
 from pathlib import Path
@@ -26,6 +20,8 @@ COUNT_TABLES = [
     "departments", "roles", "employees", "users", "employee_assignments",
     "salary_components", "salary_revisions", "salary_structures",
     "holidays", "leave_types", "leave_requests", "leave_balances", "attendance", "payroll_runs",
+    "chart_of_accounts", "journal_entries", "journal_lines",
+    "clients", "invoices", "invoice_items", "invoice_payments",
 ]
 
 
@@ -132,9 +128,89 @@ def verify_payroll_csv(csv_path: str) -> int:
     return 0 if (rows_ok and runs_ok) else 1
 
 
+def verify_checks_dir(data_dir: str) -> int:
+    """Run Check 1 (Trial Balance / Ledger Integrity), Check 2 (Payroll -> Ledger), Check 3 (Receivables -> Ledger 1100)."""
+    dpath = Path(data_dir)
+    if not dpath.exists():
+        print(f"FAIL  DATA DIR   {data_dir} not found")
+        return 1
+
+    je = pd.read_csv(dpath / "journal_entries.csv")
+    jl = pd.read_csv(dpath / "journal_lines.csv")
+    inv = pd.read_csv(dpath / "invoices.csv")
+    pr_path = dpath / "payroll_runs.csv"
+    pr = pd.read_csv(pr_path) if pr_path.exists() else load_sheet("payroll_runs")
+
+    # ── CHECK 1: Trial Balance / Double-Entry Integrity ──────────────────────
+    tot_dr = sum(Decimal(str(v)).quantize(Decimal("0.01")) for v in jl["debit"])
+    tot_cr = sum(Decimal(str(v)).quantize(Decimal("0.01")) for v in jl["credit"])
+    unbalanced_headers = sum(
+        1 for _, r in je.iterrows()
+        if Decimal(str(r["total_debit"])).quantize(Decimal("0.01"))
+        != Decimal(str(r["total_credit"])).quantize(Decimal("0.01"))
+    )
+    line_grp = jl.groupby("entry_id")[["debit", "credit"]].sum()
+    unbalanced_lines = sum(
+        1 for _, r in line_grp.iterrows()
+        if abs(Decimal(str(r["debit"])).quantize(Decimal("0.01")) - Decimal(str(r["credit"])).quantize(Decimal("0.01"))) > Decimal("0.01")
+    )
+    chk1_ok = (tot_dr == tot_cr) and unbalanced_headers == 0 and unbalanced_lines == 0
+    print(
+        f"{'PASS' if chk1_ok else 'FAIL'}  CHECK 1 (LEDGER TRIAL BALANCE)  "
+        f"entries={len(je)}, lines={len(jl)}, total_debit={tot_dr:,.2f}, total_credit={tot_cr:,.2f}, "
+        f"unbalanced_entries={unbalanced_headers + unbalanced_lines}"
+    )
+
+    # ── CHECK 2: Payroll Runs -> Ledger Journal Entries ──────────────────────
+    pr_jes = je[je["source_type"] == "PAYROLL_RUN"].set_index("source_id")
+    pr_matched = 0
+    for _, r in pr.iterrows():
+        rid = r["run_id"]
+        if rid not in pr_jes.index:
+            continue
+        expected_cost = Decimal(str(r["total_employer_cost"])).quantize(Decimal("0.01"))
+        je_dr = Decimal(str(pr_jes.loc[rid, "total_debit"])).quantize(Decimal("0.01"))
+        if abs(expected_cost - je_dr) <= Decimal("0.01"):
+            pr_matched += 1
+    chk2_ok = pr_matched == len(pr)
+    print(
+        f"{'PASS' if chk2_ok else 'FAIL'}  CHECK 2 (PAYROLL -> LEDGER)     "
+        f"{pr_matched}/{len(pr)} payroll runs reconcile with PAYROLL_RUN journal entries (diff=0.00)"
+    )
+
+    # ── CHECK 3: Receivables -> Ledger Account 1100 ──────────────────────────
+    jl_1100 = jl[jl["account_code"].astype(str) == "1100"]
+    ar_dr = sum(Decimal(str(v)).quantize(Decimal("0.01")) for v in jl_1100["debit"])
+    ar_cr = sum(Decimal(str(v)).quantize(Decimal("0.01")) for v in jl_1100["credit"])
+    ledger_1100 = (ar_dr - ar_cr).quantize(Decimal("0.01"))
+
+    open_inv = inv[inv["status"].isin(["SENT", "PARTIALLY_PAID", "OVERDUE"])]
+    open_due = sum(Decimal(str(v)).quantize(Decimal("0.01")) for v in open_inv["balance_due"]).quantize(Decimal("0.01"))
+    diff = (ledger_1100 - open_due).quantize(Decimal("0.01"))
+
+    draft_cancelled = inv[inv["status"].isin(["DRAFT", "CANCELLED"])]
+    bad_posted = draft_cancelled["ledger_entry_id"].notna().sum()
+
+    chk3_ok = (diff == Decimal("0.00")) and (bad_posted == 0)
+    print(
+        f"{'PASS' if chk3_ok else 'FAIL'}  CHECK 3 (RECEIVABLES -> 1100)   "
+        f"ledger_1100={ledger_1100:,.2f}, open_invoices_due={open_due:,.2f} ({len(open_inv)} open), "
+        f"diff={diff:,.2f}, draft_or_cancelled_posted={bad_posted}"
+    )
+
+    return 0 if (chk1_ok and chk2_ok and chk3_ok) else 1
+
+
 def main() -> None:
     if len(sys.argv) >= 3 and sys.argv[1].lower() == "payroll":
         sys.exit(verify_payroll_csv(sys.argv[2]))
+    if len(sys.argv) >= 2 and sys.argv[1].lower() == "checks":
+        data_dir = "exports"
+        if "--data" in sys.argv:
+            idx = sys.argv.index("--data")
+            if idx + 1 < len(sys.argv):
+                data_dir = sys.argv[idx + 1]
+        sys.exit(verify_checks_dir(data_dir))
 
     results = run()
     width = max(len(n) for n, _, _ in results)

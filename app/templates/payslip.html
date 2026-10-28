@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Payslip {{ p.employee_id }} {{ p.month }}</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 9.5pt; color: #1b1f24; }
+  .head { border-bottom: 3px solid #0b3d91; padding-bottom: 6px; margin-bottom: 10px; }
+  .head h1 { margin: 0; font-size: 16pt; color: #0b3d91; }
+  .head .sub { color: #555; font-size: 9pt; margin-top: 2px; }
+  .title { text-align: right; float: right; font-size: 12pt; font-weight: bold; color: #0b3d91; margin-top: -26px; }
+  table { width: 100%; border-collapse: collapse; }
+  .info td { padding: 3px 6px; border: 1px solid #d5d9e0; }
+  .info td.k { background: #f2f5fa; width: 17%; color: #444; }
+  .money th { background: #0b3d91; color: #fff; text-align: left; padding: 5px 6px; }
+  .money th.r, .money td.r { text-align: right; }
+  .money td { padding: 4px 6px; border-bottom: 1px solid #e5e8ee; }
+  .money tr.total td { font-weight: bold; background: #f2f5fa; border-top: 1px solid #9aa5b8; }
+  .cols { margin-top: 12px; }
+  .cols > tbody > tr > td { width: 50%; vertical-align: top; padding: 0; }
+  .gap { padding-left: 10px !important; }
+  .net { margin-top: 14px; border: 2px solid #0b3d91; background: #eaf1ff; padding: 10px 14px; }
+  .net .label { font-size: 10pt; color: #0b3d91; letter-spacing: 1px; }
+  .net .amount { font-size: 24pt; font-weight: bold; color: #0b3d91; text-align: right; margin-top: -22px; }
+  .note { margin-top: 12px; font-size: 8.5pt; color: #444; border: 1px dashed #aab; padding: 6px 8px; }
+  .footer { margin-top: 18px; text-align: center; font-size: 8pt; color: #777; border-top: 1px solid #ccd; padding-top: 5px; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <h1>{{ p.company }}</h1>
+    <div class="sub">Payslip for {{ p.period_start }} to {{ p.period_end }} &nbsp;|&nbsp; Run {{ p.run_id }}</div>
+    <div class="title">PAYSLIP</div>
+  </div>
+
+  <table class="info">
+    <tr><td class="k">Employee</td><td>{{ p.employee_name }}</td><td class="k">Employee ID</td><td>{{ p.employee_id }}</td></tr>
+    <tr><td class="k">Department</td><td>{{ p.department }}</td><td class="k">Role</td><td>{{ p.role }}</td></tr>
+    <tr><td class="k">Location</td><td>{{ p.work_location or "-" }}</td><td class="k">Hire date</td><td>{{ p.hire_date }}</td></tr>
+    <tr><td class="k">Calendar days</td><td>{{ p.calendar_days }}</td><td class="k">Days employed</td><td>{{ p.days_employed }}</td></tr>
+    <tr><td class="k">LOP days</td><td>{{ p.lop_days }}</td><td class="k">Payable days</td><td>{{ p.payable_days }}</td></tr>
+  </table>
+
+  <table class="cols"><tbody><tr>
+    <td>
+      <table class="money">
+        <tr><th>Earnings</th><th class="r">Amount (INR)</th></tr>
+        <tr><td>Basic</td><td class="r">{{ p.basic | inr }}</td></tr>
+        <tr><td>House Rent Allowance (HRA)</td><td class="r">{{ p.hra | inr }}</td></tr>
+        <tr><td>Conveyance</td><td class="r">{{ p.conveyance | inr }}</td></tr>
+        <tr><td>Medical</td><td class="r">{{ p.medical | inr }}</td></tr>
+        <tr><td>Special Allowance</td><td class="r">{{ p.special_allowance | inr }}</td></tr>
+        <tr><td>Overtime ({{ p.overtime_hours_paid }} h)</td><td class="r">{{ p.overtime_pay | inr }}</td></tr>
+        <tr><td>Variable pay{% if p.variable_pay_type %} ({{ p.variable_pay_type }}){% endif %}</td><td class="r">{{ p.variable_pay | inr }}</td></tr>
+        <tr class="total"><td>Gross pay</td><td class="r">{{ p.gross_pay | inr }}</td></tr>
+      </table>
+    </td>
+    <td class="gap">
+      <table class="money">
+        <tr><th>Deductions</th><th class="r">Amount (INR)</th></tr>
+        <tr><td>Provident Fund (PF)</td><td class="r">{{ p.pf_employee | inr }}</td></tr>
+        <tr><td>ESI</td><td class="r">{{ p.esi_employee | inr }}</td></tr>
+        <tr><td>Professional Tax</td><td class="r">{{ p.professional_tax | inr }}</td></tr>
+        <tr><td>Income Tax (TDS)</td><td class="r">{{ p.tds | inr }}</td></tr>
+        <tr><td>Other (loan / advance)</td><td class="r">{{ p.other_deductions | inr }}</td></tr>
+        <tr class="total"><td>Total deductions</td><td class="r">{{ p.total_deductions | inr }}</td></tr>
+      </table>
+    </td>
+  </tr></tbody></table>
+
+  <div class="net">
+    <div class="label">NET PAY (take home)</div>
+    <div class="amount">&#8377; {{ p.net_pay | inr }}</div>
+  </div>
+
+  <div class="note">
+    <strong>Employer contributions (not deducted from you):</strong>
+    PF &#8377; {{ p.pf_employer | inr }} &nbsp;|&nbsp; ESI &#8377; {{ p.esi_employer | inr }}
+    &nbsp;|&nbsp; Total cost to company &#8377; {{ p.employer_cost | inr }}
+  </div>
+
+  <div class="footer">{{ p.footer }}</div>
+</body>
+</html>

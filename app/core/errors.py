@@ -6,6 +6,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.models.ledger import ImmutableEntryError, LedgerError
+
 logger = logging.getLogger("ledgerforge")
 
 CODES = {
@@ -54,6 +56,14 @@ def register(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def app_error(request: Request, exc: AppError):
         return _body(request, exc.status, exc.code, exc.message, exc.details)
+
+    @app.exception_handler(ImmutableEntryError)
+    async def immutable_error(request: Request, exc: ImmutableEntryError):
+        return _body(request, 409, "CONFLICT", str(exc))
+
+    @app.exception_handler(LedgerError)
+    async def ledger_error(request: Request, exc: LedgerError):
+        return _body(request, 422, "VALIDATION_ERROR", str(exc))
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError):

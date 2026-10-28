@@ -7,7 +7,19 @@ from sqlalchemy import text
 from app.core.database import engine
 from scripts.common import ROOT
 
-TABLES = ["employees", "salary_structures", "attendance"]
+TABLES = [
+    "employees",
+    "salary_structures",
+    "attendance",
+    "payroll_runs",
+    "chart_of_accounts",
+    "journal_entries",
+    "journal_lines",
+    "clients",
+    "invoices",
+    "invoice_items",
+    "invoice_payments",
+]
 
 
 def main() -> None:

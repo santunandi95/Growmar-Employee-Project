@@ -23,6 +23,8 @@ from app.models.hr import Department, Employee, EmployeeAssignment, Role, User
 from app.models.salary import SalaryComponent, SalaryRevision, SalaryStructure
 from app.models.attendance import Attendance, Holiday, LeaveBalance, LeaveRequest, LeaveType
 from app.models.payroll import PayrollAdjustment, PayrollItem, PayrollRun
+from app.models.ledger import Account, JournalEntry, JournalLine
+from app.models.billing import Client, Invoice, InvoiceItem, InvoicePayment
 from scripts.common import ROOT, convert, load_sheet, raw_table
 
 BATCH = 5000
@@ -42,6 +44,13 @@ CORE = [  # (sheet, model)
     ("leave_balances", LeaveBalance),
     ("attendance", Attendance),
     ("payroll_runs", PayrollRun),
+    ("chart_of_accounts", Account),
+    ("journal_entries", JournalEntry),
+    ("journal_lines", JournalLine),
+    ("clients", Client),
+    ("invoices", Invoice),
+    ("invoice_items", InvoiceItem),
+    ("invoice_payments", InvoicePayment),
 ]
 # Staging tables loaded generically from sheet dtypes (formalised in later tasks).
 RAW = [
@@ -142,6 +151,11 @@ def seed_core(conn, with_extra: bool) -> None:
             df = df.copy()
             df["approver_id"] = df["approver_id"].where(df["approver_id"].notna(), None)
             df["decided_on"] = df["decided_on"].where(df["decided_on"].notna(), None)
+            rows = convert(df, table)
+        elif sheet == "chart_of_accounts":
+            df = df.copy()
+            # codes are ints in the sheet; a column with blanks becomes float (1000.0) - make it text '1000'
+            df["parent_code"] = df["parent_code"].map(lambda v: None if pd.isna(v) else str(int(v)))
             rows = convert(df, table)
         elif sheet == "payroll_runs":
             df = df.copy()

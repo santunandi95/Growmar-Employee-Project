@@ -3,6 +3,7 @@
 Usage:
   python verify_ledgerforge.py
   python verify_ledgerforge.py payroll reports/evidence/payroll_check.csv
+  python verify_ledgerforge.py checks --data exports/
 """
 from scripts.verify_data import main
 

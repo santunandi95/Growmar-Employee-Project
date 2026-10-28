@@ -1,6 +1,6 @@
-# LedgerForge API Contract v1 (draft, Day-2 handoff)
+# LedgerForge API Contract v1
 
-Base path: `/api/v1`. Every endpoint needs a login except `/health` and `/auth/login` (auth arrives in Task 5; until then endpoints are open).
+Base path: `/api/v1`.
 Response field names follow the column names of the workbook sheets.
 
 ## Conventions
@@ -15,22 +15,17 @@ Status: **built** = implemented and tested, **planned** = in a later task.
 
 | Area | Endpoint | Status |
 |---|---|---|
-| Auth | `POST /auth/login`, `POST /auth/refresh`, `GET /auth/me` | planned (Task 5) |
+| Auth | `POST /auth/login`, `GET /auth/me` | built (Task 8) |
 | Employees | `GET /employees`, `POST /employees`, `GET /employees/{id}`, `PATCH /employees/{id}`, `DELETE /employees/{id}`, `GET /employees/{id}/team`, `GET /employees/{id}/assignments` | built (Task 3) |
-| Employees | `GET /employees/me` | planned (Task 5, needs login) |
 | Organisation | `GET /departments`, `GET /departments/{id}`, `GET /departments/{id}/employees`, `GET /roles` | built (Task 3) |
-| Users (admin) | `GET /users`, `POST /users`, `PATCH /users/{id}` | planned |
 | Salary | `GET /salary/components`, `GET /employees/{id}/salary?on_date=`, `GET /employees/{id}/salary/history`, `POST /employees/{id}/salary/revisions` | built (Task 5) |
 | Attendance | `GET /attendance`, `GET /attendance/summary`, `GET /attendance/holidays` | built (Task 6) |
 | Leave | `GET /attendance/leave/types`, `GET /attendance/leave/balance`, `GET/POST /attendance/leave/requests`, `POST /attendance/leave/requests/{id}/approve\|reject\|cancel` | built (Task 6) |
 | Payroll | `POST /payroll/calculate`, `GET /payroll/runs`, `GET /payroll/runs/{id}`, `GET /payroll/runs/{id}/items`, `GET /payroll/items/{employee_id}` | built (Task 7) |
-| Payslips | `GET /payslips/{employee_id}/{month}`, `.../pdf`, `POST /payslips/batch` | planned |
-| Accounting | `GET /accounting/accounts`, `GET /accounting/accounts/{code}/balance?as_of=`, `GET/POST /accounting/journal-entries`, `GET /accounting/journal-entries/{id}`, `POST .../reverse` | planned |
-| Business | `GET/POST /clients`, `/vendors`, `/expenses`, `POST /expenses/{id}/pay`, `GET/POST /invoices`, `GET /invoices/{id}`, `POST /invoices/{id}/send`, `POST /invoices/{id}/payments` | planned |
-| Reports | `GET /reports/trial-balance?as_of=`, `/reports/profit-and-loss?from=&to=`, `/reports/balance-sheet?as_of=`, `/reports/payroll-ledger-reconciliation?month=` | planned |
-| Tax & compliance | `GET/POST /tax/slabs`, `PUT /tax/slabs/{id}`, `GET /tax/calculate?annual=`, `GET /compliance/pf\|esi\|tds?month=` | planned |
-| Exports | `GET /exports/{dataset}?format=csv\|xlsx&updated_since=` | planned |
-| Jobs & health | `GET /jobs/{job_id}`, `GET /health` | health built (Task 1) |
+| Payslips | `GET /payslips/{employee_id}/{run_id}`, `GET /payslips/{employee_id}/{run_id}/pdf`, `POST /payslips/batch` | built (Task 8) |
+| Ledger | `GET /ledger/accounts`, `GET /ledger/accounts/{code}/balance?as_of=`, `GET /ledger/trial-balance?as_of=`, `GET/POST /ledger/journal-entries`, `GET /ledger/journal-entries/{id}`, `POST /ledger/journal-entries/{id}/reverse`, `POST /ledger/payroll-runs/{run_id}/post` | built (Task 9) |
+| Billing & Receivables | `GET /clients`, `GET/POST /invoices`, `GET /invoices/{id}`, `POST /invoices/{id}/send`, `POST /invoices/{id}/payments`, `POST /invoices/{id}/cancel`, `GET /receivables`, `GET /reports/receivables-reconciliation` | built (Task 10) |
+| Health | `GET /health` | built (Task 1) |
 
 ## Built endpoints: details
 
@@ -39,45 +34,26 @@ Status: **built** = implemented and tested, **planned** = in a later task.
 {"status": "ok", "service": "ledgerforge", "version": "0.1.0",
  "checks": {"database": "ok", "redis": "not_configured", "worker": "not_configured"}}
 ```
-Redis and worker report `ok` from Task 15.
 
-### `GET /employees`
-Query: `page`, `size`, `sort`, `q`, `department_id`, `role_id`, `employment_status`, `work_location`, `work_mode`, `manager_id`, `hire_date_from`, `hire_date_to`, `is_active`.
-Sortable fields: `employee_id`, `full_name`, `hire_date`, `work_email`, `department_id`, `employment_status`.
+### `POST /auth/login` & `GET /auth/me`
+Returns a signed JWT bearer token (`Authorization: Bearer <token>`) with `user_id`, `employee_id`, and `role`.
 
-### `POST /employees` -> 201
-```json
-{"first_name": "Kiran", "last_name": "Das", "work_email": "kiran.das@znova-demo.example",
- "hire_date": "2026-09-01", "department_id": "D01", "role_id": "R001", "manager_id": "EMP-0001"}
-```
-Rules: valid e-mail, non-empty names, `hire_date` not after `DEMO_TODAY` (2026-09-30), department/role/manager must exist (422), duplicate e-mail gives 409. The id is generated (`EMP-####`).
+### `GET /payslips/{employee_id}/{run_id}` & `GET /payslips/{employee_id}/{run_id}/pdf`
+- **Access control:** Only the employee who owns the payslip (`user.employee_id == employee_id`) or `HR`/`ADMIN` may fetch it; everyone else receives `403 FORBIDDEN`.
+- **Source of truth:** Figures are calculated live by `calculate_employee_month()` from the payroll engine.
+- **PDF layout:** Includes company header `"Zenith Nova Technologies Pvt Ltd"`, Indian number formatting (`1,23,456.00`), prominent Net Pay banner, employer PF/ESI note, and footer `"Computer generated. Sample values for training."`.
+- **`POST /payslips/batch` (HR/Admin only):** Returns an `application/zip` archive of `<employee_id>_<YYYY-MM>.pdf` files for the requested payroll run.
 
-### `PATCH /employees/{id}`
-Any subset of: names, `work_email`, `hire_date`, `exit_date`, `department_id`, `role_id`, `manager_id`, `employment_status`, `employment_type`, `work_location`, `work_mode`.
+### `GET/POST /ledger/journal-entries` & `POST /ledger/journal-entries/{id}/reverse`
+- **Balanced rule:** Every entry requires at least 2 lines to active detail accounts (`is_group='N'`), and `sum(debit) == sum(credit)` to the paisa. Unbalanced entries are refused with `422 VALIDATION_ERROR` and nothing is saved.
+- **Immutability:** Posted entries are read-only (`PATCH`/`PUT`/`DELETE` return `409 CONFLICT`, backed by ORM listeners and PostgreSQL triggers). Corrections use `POST /ledger/journal-entries/{id}/reverse`.
+- **Payroll posting (`POST /ledger/payroll-runs/{run_id}/post`):** Posts department cost-centre debits (`5001`–`5005`) and liability/recovery credits (`2100`, `2110`, `2120`, `2130`, `2140`, `1300`). Idempotent per run.
 
-### `DELETE /employees/{id}` -> 204 (soft delete)
-Sets `is_active=false` and `exit_date` (today = `DEMO_TODAY`, kept if already set). The row stays because payroll needs history.
-
-### Lists hide sensitive fields
-`GET /employees`, `/employees/{id}/team` and `/departments/{id}/employees` return a summary (no `date_of_birth`, `gender`, `highest_education`, `commute_distance_km`, `notice_period_days`). Only `GET /employees/{id}` returns the full record.
-
-### `GET /employees/{id}/team?include_left=false`
-Direct reports (paged). People who have left are hidden unless `include_left=true`: a team screen should show who is working today, while history views can ask for everyone.
-
-### `GET /employees/{id}/salary?on_date=2026-01-01`
-Default date is `DEMO_TODAY`. Both ends of a pay period are inclusive.
-```json
-{"employee_id": "EMP-0002", "on_date": "2026-01-01", "revision_id": "SR-00002", "effective_from": "2026-01-01",
- "effective_to": null, "monthly_fixed_gross": "60000.00",
- "components": [{"component_id": "BASIC", "monthly_amount": "24000.00", "...": "..."}]}
-```
-### `GET /employees/{id}/salary/history`
-Every revision with `revision_reason`, `previous_annual_fixed`, `new_annual_fixed`, `pct_change`.
-
-### `POST /employees/{id}/salary/revisions` -> 201
-```json
-{"effective_from": "2026-04-01", "new_annual_fixed": "792000.00", "revision_reason": "Promotion", "approved_by": "U-0001"}
-```
-Closes the current rows on 2026-03-31 and opens BASIC 40%, HRA 50% of basic, CONV 1,600 (800 below 20,000), MED 1,250 (0 below 20,000), SPECIAL = balance. Errors: 422 (not the 1st of a month, before hire, after exit, amount <= 0, empty reason), 409 (overlaps an existing period), 404 (unknown employee).
-### `GET /employees/{id}/team`: direct reports (paged). `GET /employees/{id}/assignments`: role/department/manager history.
-### `GET /departments`, `GET /departments/{id}`, `GET /departments/{id}/employees` (paged), `GET /roles?department_id=`
+### `POST /invoices`, `POST /invoices/{id}/send`, `POST /invoices/{id}/payments`, `POST /invoices/{id}/cancel`
+- **GST rule:** `18%` for `DOMESTIC` clients, `0%` for `EXPORT` clients. Numbering follows `INV/YYYY-YY/NNNN`.
+- **Posting rule:**
+  - `DRAFT` invoices post nothing to the ledger.
+  - `POST /invoices/{id}/send` transitions `DRAFT -> SENT` and posts `Dr 1100 Accounts Receivable` / `Cr 4001..4004 Revenue` / `Cr 2200 GST Output`.
+  - `POST /invoices/{id}/payments` posts `Dr 1001 Bank` / `Cr 1100 Accounts Receivable`, updates `amount_paid` and `balance_due`, and transitions to `PARTIALLY_PAID` or `PAID`.
+  - `POST /invoices/{id}/cancel` cancels a `DRAFT` invoice directly, or reverses the ledger entry of a `SENT`/`OVERDUE` unpaid invoice before marking it `CANCELLED`.
+- **Receivables (`GET /receivables` & `GET /reports/receivables-reconciliation`):** Lists open invoices by client (`SENT`, `PARTIALLY_PAID`, `OVERDUE`) and verifies Check 3 (`ledger_1100 == open_invoices_due`).
