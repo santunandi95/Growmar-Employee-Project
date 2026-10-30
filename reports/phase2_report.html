@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python_Santu_Nandi_Phase2_Report</title>
+<style>
+  @page {
+    size: A4;
+    margin: 9mm 12mm 11mm 12mm;
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-family: "DejaVu Sans", "Segoe UI", Arial, sans-serif;
+      font-size: 7.5pt;
+      color: #5f6b7c;
+    }
+    @bottom-left {
+      content: "LedgerForge · Phase 2 Completion Report · Santu Nandi";
+      font-family: "DejaVu Sans", "Segoe UI", Arial, sans-serif;
+      font-size: 7.5pt;
+      color: #5f6b7c;
+    }
+  }
+  body {
+    font-family: "DejaVu Sans", "Segoe UI", Arial, sans-serif;
+    font-size: 8.6pt;
+    color: #1e293b;
+    line-height: 1.3;
+    margin: 0;
+  }
+  .banner {
+    background: linear-gradient(135deg, #0b3d91 0%, #1e40af 100%);
+    color: #ffffff;
+    padding: 9px 14px;
+    border-radius: 5px;
+    margin-bottom: 7px;
+  }
+  .banner .eyebrow {
+    font-size: 7.5pt;
+    text-transform: uppercase;
+    letter-spacing: 1.1px;
+    color: #bfdbfe;
+    margin-bottom: 1px;
+    font-weight: 600;
+  }
+  .banner h1 {
+    font-size: 14pt;
+    margin: 0 0 2px 0;
+    color: #ffffff;
+    letter-spacing: 0.2px;
+  }
+  .banner .subtitle {
+    font-size: 8.8pt;
+    color: #e0f2fe;
+    margin: 0;
+  }
+  h2 {
+    font-size: 10pt;
+    margin: 8px 0 4px 0;
+    color: #0b3d91;
+    border-bottom: 1.5px solid #cbd5e1;
+    padding-bottom: 1.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 9pt;
+    margin: 3px 0 2px 0;
+    color: #1e3a8a;
+  }
+  p {
+    margin: 3px 0;
+  }
+  a {
+    color: #1d4ed8;
+    text-decoration: none;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 3px 0 5px 0;
+    page-break-inside: avoid;
+  }
+  th, td {
+    border: 1px solid #cbd5e1;
+    padding: 3px 6px;
+    vertical-align: top;
+    font-size: 8pt;
+  }
+  th {
+    background: #eff6ff;
+    color: #1e3a8a;
+    text-align: left;
+    font-weight: 700;
+  }
+  .meta-table td {
+    padding: 2.5px 7px;
+    font-size: 8.2pt;
+  }
+  .meta-table td.label {
+    background: #f8fafc;
+    font-weight: 700;
+    color: #334155;
+    width: 18%;
+  }
+  .badge-done {
+    display: inline-block;
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+    padding: 0.5px 6px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 7.3pt;
+    text-align: center;
+  }
+  .kpi-row {
+    display: flex;
+    gap: 6px;
+    margin: 4px 0 6px 0;
+  }
+  .kpi-card {
+    flex: 1;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-top: 2.5px solid #0b3d91;
+    border-radius: 4px;
+    padding: 4px 6px;
+    text-align: center;
+  }
+  .kpi-card .num {
+    font-size: 10.5pt;
+    font-weight: 700;
+    color: #0b3d91;
+  }
+  .kpi-card .lbl {
+    font-size: 7pt;
+    color: #475569;
+    text-transform: uppercase;
+  }
+  pre {
+    background: #0f172a;
+    color: #f8fafc;
+    border-radius: 4px;
+    padding: 5px 8px;
+    font-family: "DejaVu Sans Mono", Consolas, monospace;
+    font-size: 7.2pt;
+    line-height: 1.28;
+    margin: 3px 0 5px 0;
+    white-space: pre-wrap;
+    page-break-inside: avoid;
+  }
+  ul {
+    margin: 2px 0 4px 15px;
+    padding: 0;
+  }
+  li {
+    margin-bottom: 1.5px;
+  }
+  .task-box {
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    border-left: 3px solid #1d4ed8;
+    padding: 4px 8px;
+    margin: 4px 0;
+    border-radius: 3px;
+    page-break-inside: avoid;
+  }
+  .sign-box {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 6px 10px;
+    margin-top: 5px;
+    page-break-inside: avoid;
+  }
+  .right {
+    text-align: right;
+  }
+  .center {
+    text-align: center;
+  }
+  code {
+    background: #f1f5f9;
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-family: "DejaVu Sans Mono", Consolas, monospace;
+    font-size: 8.2pt;
+    color: #0f172a;
+  }
+</style>
+</head>
+<body>
+
+<div class="banner">
+  <div class="eyebrow">Aura Workforce by Growmar · Python Developer Track · Phase 2 Submission</div>
+  <h1>PHASE 2 PROJECT COMPLETION REPORT</h1>
+  <div class="subtitle">LedgerForge – Core Payroll, Accounting &amp; Employee Data Engine (Tasks 6–10)</div>
+</div>
+
+<table class="meta-table">
+  <tr>
+    <td class="label">Submitted By</td>
+    <td><b>Santu Nandi</b> (Python Developer Intern)</td>
+    <td class="label">Organization</td>
+    <td><b>FOBES Skill Itech Pvt Ltd</b></td>
+  </tr>
+  <tr>
+    <td class="label">Track &amp; Phase</td>
+    <td>Python Developer · <b>Phase 2 (Tasks 6–10)</b></td>
+    <td class="label">Git Tag</td>
+    <td><code>phase-2</code> (prior: <code>v0.0.1</code>, <code>handoff-day2</code>, <code>phase-1</code>)</td>
+  </tr>
+  <tr>
+    <td class="label">GitHub Repository</td>
+    <td colspan="3"><a href="https://github.com/santunandi95/Growmar-Employee-Project">https://github.com/santunandi95/Growmar-Employee-Project</a></td>
+  </tr>
+  <tr>
+    <td class="label">Technology Stack</td>
+    <td colspan="3">Python 3.12 · FastAPI · PostgreSQL 16 · SQLAlchemy 2.0 · Alembic · WeasyPrint · Docker Compose · Pytest</td>
+  </tr>
+</table>
+
+<div class="kpi-row">
+  <div class="kpi-card"><div class="num">5 / 5</div><div class="lbl">Phase 2 Tasks Done</div></div>
+  <div class="kpi-card"><div class="num">114 / 114</div><div class="lbl">Pytest Tests Passing</div></div>
+  <div class="kpi-card"><div class="num">7,340 / 7,340</div><div class="lbl">Payroll Rows (100.00%)</div></div>
+  <div class="kpi-card"><div class="num">₹529.81 Cr</div><div class="lbl">Trial Balance (Dr = Cr)</div></div>
+  <div class="kpi-card"><div class="num">₹0.00 Diff</div><div class="lbl">Check 1, 2 &amp; 3 Verified</div></div>
+</div>
+
+<h2>1. Project Overview</h2>
+<p>
+  <b>LedgerForge</b> is an integrated workforce management, statutory payroll, double-entry accounting, and client billing engine built with <b>FastAPI</b> and <b>PostgreSQL 16</b> for <i>Zenith Nova Technologies Pvt Ltd</i>. Following a clean layered architecture (<code>API Routers &rarr; Services &rarr; SQLAlchemy ORM &rarr; PostgreSQL</code>), the system manages 21 normalized tables, Alembic migrations, a single-transaction idempotent seed loader, automated Pytest suites, and standalone accounting reconciliation verifiers running inside Docker Compose.
+</p>
+
+<h2>2. Phase 2 Task Completion Summary</h2>
+<table>
+  <tr>
+    <th style="width:10%">Task</th>
+    <th style="width:28%">Module / Description</th>
+    <th style="width:10%" class="center">Status</th>
+    <th>Deliverables &amp; Clickable Repository Evidence</th>
+  </tr>
+  <tr>
+    <td><b>Task 6</b></td>
+    <td>Attendance &amp; Leave Management</td>
+    <td class="center"><span class="badge-done">DONE</span></td>
+    <td>Chunked loader (<code>150,155</code> rows), working-day rules, leave state machine, <a href="https://github.com/santunandi95/Growmar-Employee-Project/blob/main/README.md#task-6-evidence-hand-count-table-vs-program-output-2026-09">Hand-Count Table in README</a> &amp; <a href="https://github.com/santunandi95/Growmar-Employee-Project/blob/main/tests/test_attendance.py">tests/test_attendance.py</a></td>
+  </tr>
+  <tr>
+    <td><b>Task 7</b></td>
+    <td>Payroll Calculation Engine</td>
+    <td class="center"><span class="badge-done">DONE</span></td>
+    <td>13-rule <code>Decimal</code> engine, <code>100.00%</code> match across <code>7,340</code> rows &amp; <code>18/18</code> runs: <a href="https://github.com/santunandi95/Growmar-Employee-Project/blob/main/reports/evidence/payroll_check.csv">reports/evidence/payroll_check.csv</a></td>
+  </tr>
+  <tr>
+    <td><b>Task 8</b></td>
+    <td>Payslip Generation (JSON &amp; PDF)</td>
+    <td class="center"><span class="badge-done">DONE</span></td>
+    <td>WeasyPrint PDF, Indian currency formatting (<code>1,23,456.00</code>), JWT ownership guard: <a href="https://github.com/santunandi95/Growmar-Employee-Project/blob/main/reports/evidence/EMP-0002_2026-09.pdf">reports/evidence/EMP-0002_2026-09.pdf</a></td>
+  </tr>
+  <tr>
+    <td><b>Task 9</b></td>
+    <td>Double-Entry Accounting Ledger</td>
+    <td class="center"><span class="badge-done">DONE</span></td>
+    <td>47 accounts, balanced journal entries, trigger-backed immutability, reversals &amp; payroll posting: <a href="https://github.com/santunandi95/Growmar-Employee-Project/blob/main/reports/evidence/je_payroll_sample.txt">reports/evidence/je_payroll_sample.txt</a></td>
+  </tr>
+  <tr>
+    <td><b>Task 10</b></td>
+    <td>Billing &amp; Receivables Management</td>
+    <td class="center"><span class="badge-done">DONE</span></td>
+    <td>Clients, GST invoices (18% domestic / 0% export), receipts &amp; Check 3 reconciliation: <a href="https://github.com/santunandi95/Growmar-Employee-Project/blob/main/reports/evidence/checks_output.txt">reports/evidence/checks_output.txt</a></td>
+  </tr>
+</table>
+
+<h2>3. Implementation Details &amp; Verification Evidence</h2>
+
+<div class="task-box">
+  <h3>Task 6 – Attendance &amp; Leave Management (<code>app/services/attendance_service.py</code>)</h3>
+  <ul>
+    <li><b>Key Features:</b> Chunked loading of <code>150,155</code> attendance rows; <code>monthly_summary(employee_id, month)</code> tracking Present, WFH, Paid Leave, Absent LOP (<code>1.0</code>), Half-Day Unpaid (<code>0.5</code>), Late Arrivals, and Overtime Hours; leave workflow (<code>pending &rarr; approved | rejected | cancelled</code>) with automatic <code>LeaveBalance</code> updates and weekend/holiday exclusion.</li>
+    <li><b>Missing Check-Out Rule:</b> Preserves the recorded status for all 198 rows flagged <code>MISSING_CHECKOUT</code> without penalizing Present/WFH staff.</li>
+  </ul>
+  <table>
+    <tr><th>Employee (Sept 2026)</th><th>Present / WFH / Paid Leave / Absent LOP (Hand vs API)</th><th>Late / Overtime Hrs / LOP Days (Hand vs API)</th><th class="center">Match</th></tr>
+    <tr><td><b>EMP-0002</b> (Jatin Jayaraman)</td><td><code>3 / 18 / 0 / 0</code> vs <code>3 / 18 / 0 / 0</code></td><td><code>2 / 0.00 / 0.0</code> vs <code>2 / 0.00 / 0.0</code></td><td class="center"><span class="badge-done">MATCH</span></td></tr>
+    <tr><td><b>EMP-0013</b> (Mohan Annamalai)</td><td><code>18 / 1 / 1 / 1</code> vs <code>18 / 1 / 1 / 1</code></td><td><code>2 / 0.00 / 1.0</code> vs <code>2 / 0.00 / 1.0</code></td><td class="center"><span class="badge-done">MATCH</span></td></tr>
+    <tr><td><b>EMP-0092</b> (Keerthi Karthikeyan)</td><td><code>8 / 1 / 12 / 0</code> vs <code>8 / 1 / 12 / 0</code></td><td><code>1 / 8.00 / 0.0</code> vs <code>1 / 8.00 / 0.0</code></td><td class="center"><span class="badge-done">MATCH</span></td></tr>
+  </table>
+</div>
+
+<div class="task-box">
+  <h3>Task 7 – Payroll Calculation Engine (<code>app/services/payroll_engine.py</code>)</h3>
+  <ul>
+    <li><b>Key Features:</b> Pure <code>Decimal</code> (<code>ROUND_HALF_UP</code>) implementation of all 13 payroll rules: component proration by <code>payable_days / calendar_days</code>, role-eligible overtime (<code>2&times;</code> hourly rate, capped at 50 hrs), variable pay adjustments, PF (<code>12%</code> of earned Basic capped at ₹15,000), ESI (<code>0.75%</code> employee / <code>3.25%</code> employer when fixed gross &le; ₹21,000), Professional Tax (₹200 when gross &ge; ₹25,000), New-Regime TDS (₹75,000 standard deduction, Section 87A rebate up to ₹12L, marginal relief, 4% cess), and the <b>85% maximum deduction safety cap</b>.</li>
+    <li><b>Verification Results:</b> <b><code>7,340 / 7,340</code> rows matched (<code>100.00%</code>)</b> across all <code>18 / 18</code> historical payroll runs (<code>PR-2025-04</code> to <code>PR-2026-09</code>).</li>
+  </ul>
+</div>
+
+<div class="task-box">
+  <h3>Task 8 – Payslip PDF Generation &amp; Access Control (<code>app/services/payslip_service.py</code>)</h3>
+  <ul>
+    <li><b>Key Features:</b> Live calculation via <code>GET /api/v1/payslips/{employee_id}/{run_id}</code>, WeasyPrint PDF rendering via <code>GET .../pdf</code>, and HR batch ZIP generation via <code>POST /api/v1/payslips/batch</code>. Formats currency in Indian grouping (<code>1,23,456.00</code>) and enforces JWT ownership checks so only the employee, <code>HR</code>, or <code>ADMIN</code> can view a payslip (strangers receive <code>403 FORBIDDEN</code>).</li>
+  </ul>
+  <table>
+    <tr><th>Employee (<code>PR-2026-09</code>)</th><th class="right">Gross Pay (PDF vs CSV)</th><th class="right">Total Deductions (PDF vs CSV)</th><th class="right">Net Pay (PDF vs CSV)</th><th class="center">Status</th></tr>
+    <tr><td><b>EMP-0002</b> (Jatin Jayaraman)</td><td class="right">₹ 1,59,050.00 / 1,59,050.00</td><td class="right">₹ 16,449.07 / 16,449.07</td><td class="right"><b>₹ 1,42,600.93</b> / 1,42,600.93</td><td class="center"><span class="badge-done">MATCH</span></td></tr>
+    <tr><td><b>EMP-0013</b> (Mohan Annamalai)</td><td class="right">₹ 1,41,568.60 / 1,41,568.60</td><td class="right">₹ 2,000.00 / 2,000.00</td><td class="right"><b>₹ 1,39,568.60</b> / 1,39,568.60</td><td class="center"><span class="badge-done">MATCH</span></td></tr>
+    <tr><td><b>EMP-0092</b> (Keerthi Karthikeyan)</td><td class="right">₹ 79,587.85 / 79,587.85</td><td class="right">₹ 2,000.00 / 2,000.00</td><td class="right"><b>₹ 77,587.85</b> / 77,587.85</td><td class="center"><span class="badge-done">MATCH</span></td></tr>
+  </table>
+  <p>Sample PDF Evidence: <a href="https://github.com/santunandi95/Growmar-Employee-Project/blob/main/reports/evidence/EMP-0002_2026-09.pdf">https://github.com/santunandi95/Growmar-Employee-Project/blob/main/reports/evidence/EMP-0002_2026-09.pdf</a></p>
+</div>
+
+<div class="task-box">
+  <h3>Task 9 – Double-Entry Accounting Ledger (<code>app/services/ledger_service.py</code>)</h3>
+  <ul>
+    <li><b>Key Features:</b> Chart of Accounts (<code>47</code> accounts), atomic balanced entry posting (<code>total_debit == total_credit</code>), 3-layer immutability (HTTP <code>409 CONFLICT</code>, SQLAlchemy event hooks, and PostgreSQL trigger <code>forbid_posted_change()</code>), reversing entries (<code>POST /api/v1/ledger/journal-entries/{id}/reverse</code>), hierarchical <code>account_balance()</code>, and idempotent payroll-to-ledger posting (<code>5001–5005</code> department cost-centre debits vs <code>2100–2140, 1300</code> liability/recovery credits).</li>
+    <li><b>Verification:</b> Trial Balance across all <code>2,524</code> entries and <code>6,784</code> lines equals <b><code>₹5,29,81,04,813.57</code></b> on both Debit and Credit sides with <code>0</code> unbalanced entries. Payroll run <code>PR-2025-04</code> matches <code>JE-000105</code> across all 43 lines totaling <b><code>₹5,33,63,392.08</code></b>.</li>
+  </ul>
+</div>
+
+<div class="task-box">
+  <h3>Task 10 – Billing &amp; Receivables Management (<code>app/services/billing_service.py</code>)</h3>
+  <ul>
+    <li><b>Key Features:</b> End-to-end invoice lifecycle (<code>DRAFT &rarr; SENT &rarr; PARTIALLY_PAID &rarr; PAID</code>, <code>OVERDUE</code>, <code>CANCELLED</code>) across <code>28</code> clients, <code>743</code> invoices, <code>1,542</code> items, and <code>709</code> payments. Applies <code>18%</code> GST for domestic clients and <code>0%</code> for exports. Sending an invoice posts <code>Dr 1100 / Cr 4001–4004 / Cr 2200</code>; recording a payment posts <code>Dr 1001 / Cr 1100</code>; cancelling an unpaid <code>SENT</code> invoice posts a reversing entry.</li>
+    <li><b>Check 3 Verification:</b> Ledger Account <code>1100</code> balance (<b><code>₹13,93,94,278.00</code></b>) matches the sum of all <code>62</code> open invoices (<b><code>₹13,93,94,278.00</code></b>) with <b><code>₹0.00</code> difference</b> and <code>0</code> draft/cancelled invoices posted.</li>
+  </ul>
+</div>
+
+<h2>4. Overall Testing and Verification Results</h2>
+<pre>$ docker compose exec api pytest -q
+114 passed in 47.37s
+
+$ docker compose exec api python -m scripts.verify_data
+PASS  COUNTS     all tables match the sheets (21/21 tables verified)
+PASS  ORG LINKS  0 broken or self manager links
+PASS  DATES      0 rows with end before start
+PASS  PAY        0 employees without pay, 0 overlaps, 0 gaps
+PASS  MONEY      0 negative amounts, 0 wrong pct_change
+
+$ docker compose exec api python verify_ledgerforge.py payroll reports/evidence/payroll_check.csv
+PASS  PAYROLL ROWS   7340/7340 rows match within 0.01 (100.00%, target >= 99.00%)
+PASS  RUN TOTALS     18/18 payroll runs match official totals within 1.00
+
+$ docker compose exec api python verify_ledgerforge.py checks --data exports/
+PASS  CHECK 1 (LEDGER TRIAL BALANCE)  entries=2524, lines=6784, total_debit=5,298,104,813.57, total_credit=5,298,104,813.57, unbalanced_entries=0
+PASS  CHECK 2 (PAYROLL -> LEDGER)     18/18 payroll runs reconcile with PAYROLL_RUN journal entries (diff=0.00)
+PASS  CHECK 3 (RECEIVABLES -> 1100)   ledger_1100=139,394,278.00, open_invoices_due=139,394,278.00 (62 open), diff=0.00, draft_or_cancelled_posted=0</pre>
+
+<h2>5. What I Learned</h2>
+<ul>
+  <li><b>Exact Financial Arithmetic:</b> Learned how to eliminate binary floating-point rounding drift by using Python <code>Decimal</code> (<code>ROUND_HALF_UP</code>) and PostgreSQL <code>NUMERIC</code> across payroll proration, tax slabs, marginal relief, and ledger balances.</li>
+  <li><b>Immutable Double-Entry Architecture:</b> Understood why posted accounting entries must never be mutated or deleted, and how database triggers + reversing journal entries preserve a tamper-proof audit trail.</li>
+  <li><b>Control-Account Reconciliation:</b> Learned how operational sub-ledgers (payroll runs and customer invoices) reconcile to the paisa against General Ledger control accounts (<code>2100</code> and <code>1100</code>).</li>
+</ul>
+
+<h2>6. Problems Faced and Solutions</h2>
+<table>
+  <tr><th style="width:28%">Challenge</th><th>Solution Implemented</th></tr>
+  <tr><td><b>1. Financial Calculation Accuracy</b></td><td>Replaced all float math with <code>Decimal</code> + <code>ROUND_HALF_UP</code> and <code>NUMERIC(16,2)</code> columns, achieving a <code>100.00%</code> match across all <code>7,340</code> payroll rows.</td></tr>
+  <tr><td><b>2. Attendance &amp; Leave Edge Cases</b></td><td>Built a working-day calculator that skips weekends/holidays and documented the rule preserving Present/WFH status on the 198 <code>MISSING_CHECKOUT</code> rows.</td></tr>
+  <tr><td><b>3. Ledger Immutability vs Test Cleanup</b></td><td>Enforced row-level <code>BEFORE UPDATE OR DELETE</code> PostgreSQL triggers to block mutations while using DDL-level <code>TRUNCATE ... CASCADE</code> in test fixtures.</td></tr>
+  <tr><td><b>4. Nullable FK Formatting in Seed Loader</b></td><td>Normalized nullable numeric parent codes in <code>chart_of_accounts.csv</code> via <code>str(int(v))</code> so self-referential foreign keys loaded cleanly in one transaction.</td></tr>
+</table>
+
+<h2>7. Plan for the Next Phase (Phase 3)</h2>
+<p>
+  In <b>Phase 3 (Tasks 11–15)</b>, I will implement Vendors, Expenses &amp; Accounts Payable reconciliation (<code>Check 4</code> against Account <code>2001</code>), real-time Financial Statements (Trial Balance, Profit &amp; Loss, and Balance Sheet), database-driven Tax Slabs &amp; Compliance schedules (PF, ESI, PT, TDS), and Redis/RQ background jobs with full Pytest coverage.
+</p>
+
+<h2>8. Final Declaration</h2>
+<div class="sign-box">
+  <p>
+    I hereby declare that I have completed the implementation and verification of <b>Phase 2 (Tasks 6–10)</b> in the <b>LedgerForge</b> project. The application runs reproducibly via Docker Compose, and all submitted evidence demonstrates 100% passing automated tests (<code>114/114</code>), payroll verification (<code>7,340/7,340</code>), and accounting reconciliation (<code>Check 1, Check 2, Check 3</code>).
+  </p>
+  <table style="margin:4px 0 0 0; border:none;">
+    <tr>
+      <td style="border:none; padding:2px 0;"><b>Submitted by:</b> Santu Nandi</td>
+      <td style="border:none; padding:2px 0;"><b>Role:</b> Python Developer Intern</td>
+      <td style="border:none; padding:2px 0;"><b>Organization:</b> FOBES Skill Itech Pvt Ltd</td>
+      <td style="border:none; padding:2px 0;" class="right"><b>Phase Status:</b> <span class="badge-done">PHASE 2 COMPLETED</span></td>
+    </tr>
+  </table>
+</div>
+
+</body>
+</html>
