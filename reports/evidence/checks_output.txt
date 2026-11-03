@@ -15,3 +15,23 @@ Sample 3 Clients from Receivables List:
   - CL-002 (BlueRiver Logistics Ltd): open_invoices=6, total_due=INR 1,76,71,562.00, overdue_due=INR 0.00
   - CL-016 (Triveni Steel Industries): open_invoices=4, total_due=INR 1,44,64,440.00, overdue_due=INR 16,47,280.00
   - CL-008 (Coromandel Auto Components): open_invoices=5, total_due=INR 1,42,11,212.00, overdue_due=INR 0.00
+
+TASK 11–13: VERIFY_LEDGERFORGE CHECKS 1 TO 4 & PYTEST SUITE
+==============================================================================
+$ python verify_ledgerforge.py checks --data exports/
+PASS  CHECK 1 (LEDGER TRIAL BALANCE)  entries=2524, lines=6784, total_debit=5,298,104,813.57, total_credit=5,298,104,813.57, unbalanced_entries=0
+PASS  CHECK 2 (PAYROLL -> LEDGER)     18/18 payroll runs reconcile with PAYROLL_RUN journal entries (diff=0.00)
+PASS  CHECK 3 (RECEIVABLES -> 1100)   ledger_1100=139,394,278.00, open_invoices_due=139,394,278.00 (62 open), diff=0.00, draft_or_cancelled_posted=0
+PASS  CHECK 4 (PAYABLES -> 2001)      ledger_2001=11,646,021.20, unpaid_expenses=11,646,021.20 (23 unpaid), diff=0.00
+
+$ pytest tests/test_expenses.py tests/test_payroll_ledger.py tests/test_security.py -v
+tests/test_expenses.py::test_bill_flow_submitted_approved_paid_and_separation_of_duties PASSED
+tests/test_expenses.py::test_duplicate_bill_detector_blocks_exact_and_fuzzy_duplicates PASSED
+tests/test_expenses.py::test_spend_report_by_vendor_and_month_matches_csv PASSED
+tests/test_payroll_ledger.py::test_payroll_run_flow_idempotent_double_click_and_reconciliation PASSED
+tests/test_payroll_ledger.py::test_mid_run_ledger_failure_rolls_back_both_run_and_entry PASSED
+tests/test_payroll_ledger.py::test_reverse_payroll_run_cancels_run_and_reverses_journal_entry PASSED
+tests/test_security.py::test_passwords_are_bcrypt_hashed_and_login_returns_30_min_jwt PASSED
+tests/test_security.py::test_no_token_401_and_wrong_role_403_across_seven_routes PASSED
+tests/test_security.py::test_deactivated_user_holding_valid_token_is_immediately_refused_401 PASSED
+====================== 123 passed in full pytest suite ======================

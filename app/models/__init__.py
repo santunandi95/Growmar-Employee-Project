@@ -3,4 +3,4 @@ from app.models.salary import SalaryComponent, SalaryRevision, SalaryStructure  
 from app.models.attendance import Attendance, Holiday, LeaveBalance, LeaveRequest, LeaveType  # noqa: F401
 from app.models.payroll import PayrollAdjustment, PayrollItem, PayrollRun  # noqa: F401
 from app.models.ledger import Account, JournalEntry, JournalLine, LedgerError  # noqa: F401
-from app.models.billing import Client, Invoice, InvoiceItem, InvoicePayment  # noqa: F401
+from app.models.billing import Client, Expense, Invoice, InvoiceItem, InvoicePayment, Vendor  # noqa: F401

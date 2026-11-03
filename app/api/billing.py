@@ -8,10 +8,14 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.errors import not_found
+from app.core.security import require_role
 from app.models.billing import Client, Invoice
 from app.services import billing_service as svc
 
-router = APIRouter(tags=["Invoices & receivables"])
+router = APIRouter(
+    tags=["Invoices & receivables"],
+    dependencies=[Depends(require_role("ADMIN"))],
+)
 
 
 class ItemIn(BaseModel):

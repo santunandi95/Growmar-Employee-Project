@@ -111,7 +111,27 @@ In real accounting systems, editing or deleting a posted journal entry would sil
 PASS  CHECK 1 (LEDGER TRIAL BALANCE)  entries=2524, lines=6784, total_debit=5,298,104,813.57, total_credit=5,298,104,813.57, unbalanced_entries=0
 PASS  CHECK 2 (PAYROLL -> LEDGER)     18/18 payroll runs reconcile with PAYROLL_RUN journal entries (diff=0.00)
 PASS  CHECK 3 (RECEIVABLES -> 1100)   ledger_1100=139,394,278.00, open_invoices_due=139,394,278.00 (62 open), diff=0.00, draft_or_cancelled_posted=0
+PASS  CHECK 4 (PAYABLES -> 2001)      ledger_2001=11,646,021.20, unpaid_expenses_due=11,646,021.20 (23 unpaid), diff=0.00, unapproved_posted=0
 ```
+
+---
+
+## Phase 3 Notes (Tasks 11–13)
+
+### Task 11: Vendors, Expense Bills & Separation of Duties
+- **Separation of Duties ("Think for Yourself"):** In `approve_expense()` (`app/services/expense_service.py`), the service compares `bill.submitted_by` against `approved_by` and raises `422 SELF_APPROVAL_FORBIDDEN` if the same employee tries to create and approve a bill.
+- **Ledger Posting Pattern:**
+  - Approval (`SUBMITTED -> APPROVED`): Posts `Dr category_account` (`amount_excl_gst`, tagged with `cost_center_department_id`) + `Dr 1200 GST Input Tax Credit` (`gst_amount`) / `Cr 2001 Accounts Payable - Vendors` (`total_amount`) with idempotency key `expense-approve:{expense_id}`.
+  - Payment (`APPROVED/UNPAID -> PAID`): Rejects unapproved bills (`422`) and posts `Dr 2001 / Cr 1001 Bank` (`total_amount`) with idempotency key `expense-pay:{expense_id}`, clearing the payable without double-counting the expense.
+- **Duplicate Bill Detector Challenge:** `find_duplicate_bills()` and `GET /api/v1/expenses/duplicates` flag both exact duplicates (same `vendor_id` + `bill_reference`) and fuzzy duplicates (same `vendor_id` + `amount_excl_gst` within `±7` days).
+
+### Task 12: Payroll-to-Books Connection Across All 18 Months
+- **Mid-Run Failure Rollback ("Think for Yourself"):** `POST /api/v1/payroll/runs/{run_id}/approve` executes run approval and `post_payroll_run_to_ledger()` inside an atomic database savepoint (`with db.begin_nested():`). If the ledger posting fails halfway through, the savepoint rolls back both the journal entry and the payroll run status change so the run is never left approved without a matching ledger entry.
+- **Idempotency & Reversal Challenge:** Uses `idempotency_key = "payroll:YYYY-MM:ZNT"` so approving or posting the same month twice never double-posts (`post_created=False`). `POST /api/v1/payroll/runs/{run_id}/reverse` cancels a posted run (`status='REVERSED'`) and posts an opposite reversing entry (`reverse_entry()`).
+
+### Task 13: Authentication, Roles, Permissions & Deactivated Users
+- **Deactivated User Token Rule ("Think for Yourself"):** `get_current_user()` (`app/core/security.py`) reloads the `User` row from PostgreSQL on every authenticated request and checks `user.is_active`. If an `ADMIN` deactivates a user (`PATCH /api/v1/users/{user_id}` with `{"is_active": false}`) while they hold an unexpired 30-minute JWT, their very next API call is immediately refused with `401 UNAUTHENTICATED`.
+- See [Authentication & Role Matrix (`docs/auth.md`)](docs/auth.md) for demo accounts and the complete route permission table.
 
 ---
 

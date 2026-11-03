@@ -22,6 +22,7 @@ COUNT_TABLES = [
     "holidays", "leave_types", "leave_requests", "leave_balances", "attendance", "payroll_runs",
     "chart_of_accounts", "journal_entries", "journal_lines",
     "clients", "invoices", "invoice_items", "invoice_payments",
+    "vendors", "expenses",
 ]
 
 
@@ -198,7 +199,27 @@ def verify_checks_dir(data_dir: str) -> int:
         f"diff={diff:,.2f}, draft_or_cancelled_posted={bad_posted}"
     )
 
-    return 0 if (chk1_ok and chk2_ok and chk3_ok) else 1
+    # ── CHECK 4: Payables -> Ledger Account 2001 (if expenses.csv exists) ────
+    exp_path = dpath / "expenses.csv"
+    chk4_ok = True
+    if exp_path.exists():
+        exp = pd.read_csv(exp_path)
+        jl_2001 = jl[jl["account_code"].astype(str) == "2001"]
+        ap_dr = sum(Decimal(str(v)).quantize(Decimal("0.01")) for v in jl_2001["debit"])
+        ap_cr = sum(Decimal(str(v)).quantize(Decimal("0.01")) for v in jl_2001["credit"])
+        ledger_2001 = (ap_cr - ap_dr).quantize(Decimal("0.01"))
+
+        open_exp = exp[exp["status"].isin(["APPROVED", "UNPAID"])]
+        open_ap = sum(Decimal(str(v)).quantize(Decimal("0.01")) for v in open_exp["total_amount"]).quantize(Decimal("0.01"))
+        ap_diff = (ledger_2001 - open_ap).quantize(Decimal("0.01"))
+        chk4_ok = ap_diff == Decimal("0.00")
+        print(
+            f"{'PASS' if chk4_ok else 'FAIL'}  CHECK 4 (PAYABLES -> 2001)      "
+            f"ledger_2001={ledger_2001:,.2f}, unpaid_expenses={open_ap:,.2f} ({len(open_exp)} unpaid), "
+            f"diff={ap_diff:,.2f}"
+        )
+
+    return 0 if (chk1_ok and chk2_ok and chk3_ok and chk4_ok) else 1
 
 
 def main() -> None:

@@ -24,7 +24,7 @@ from app.models.salary import SalaryComponent, SalaryRevision, SalaryStructure
 from app.models.attendance import Attendance, Holiday, LeaveBalance, LeaveRequest, LeaveType
 from app.models.payroll import PayrollAdjustment, PayrollItem, PayrollRun
 from app.models.ledger import Account, JournalEntry, JournalLine
-from app.models.billing import Client, Invoice, InvoiceItem, InvoicePayment
+from app.models.billing import Client, Expense, Invoice, InvoiceItem, InvoicePayment, Vendor
 from scripts.common import ROOT, convert, load_sheet, raw_table
 
 BATCH = 5000
@@ -51,6 +51,8 @@ CORE = [  # (sheet, model)
     ("invoices", Invoice),
     ("invoice_items", InvoiceItem),
     ("invoice_payments", InvoicePayment),
+    ("vendors", Vendor),
+    ("expenses", Expense),
 ]
 # Staging tables loaded generically from sheet dtypes (formalised in later tasks).
 RAW = [
@@ -156,6 +158,18 @@ def seed_core(conn, with_extra: bool) -> None:
             df = df.copy()
             # codes are ints in the sheet; a column with blanks becomes float (1000.0) - make it text '1000'
             df["parent_code"] = df["parent_code"].map(lambda v: None if pd.isna(v) else str(int(v)))
+            rows = convert(df, table)
+        elif sheet == "vendors":
+            df = df.copy()
+            df["primary_expense_account"] = df["primary_expense_account"].map(
+                lambda v: None if pd.isna(v) else str(int(v))
+            )
+            rows = convert(df, table)
+        elif sheet == "expenses":
+            df = df.copy()
+            df["category_account"] = df["category_account"].map(lambda v: str(int(v)))
+            for col in ("paid_date", "payment_mode", "submitted_by", "approved_by", "ledger_entry_id", "payment_ledger_entry_id"):
+                df[col] = df[col].where(df[col].notna(), None)
             rows = convert(df, table)
         elif sheet == "payroll_runs":
             df = df.copy()

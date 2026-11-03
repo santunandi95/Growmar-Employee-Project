@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     redis_url: str = "redis://redis:6379/0"
     jwt_secret: str = "zenith-nova-local-dev-secret-key-change-in-production"
     jwt_algorithm: str = "HS256"
-    access_token_minutes: int = 15
+    access_token_minutes: int = 30
     refresh_token_days: int = 7
     demo_today: date = date(2026, 9, 30)
     seed_on_start: bool = False

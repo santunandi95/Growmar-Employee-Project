@@ -33,7 +33,7 @@ def _clean():
     yield
     with engine.begin() as conn:
         conn.execute(text(
-            "TRUNCATE invoice_payments, invoice_items, invoices, clients, "
+            "TRUNCATE expenses, vendors, invoice_payments, invoice_items, invoices, clients, "
             "journal_lines, journal_entries, chart_of_accounts, "
             "payroll_adjustments, payroll_items, payroll_runs, "
             "attendance, leave_balances, leave_requests, leave_types, holidays, "
@@ -92,8 +92,10 @@ def accounts(db):
         ("1000", "Assets", "ASSET", "DEBIT", None, "Y", "BS", "Y"),
         ("1001", "Primary Bank Account - Operating", "ASSET", "DEBIT", "1000", "N", "BS", "Y"),
         ("1100", "Accounts Receivable - Trade", "ASSET", "DEBIT", "1000", "N", "BS", "Y"),
+        ("1200", "GST Input Tax Credit", "ASSET", "DEBIT", "1000", "N", "BS", "Y"),
         ("1300", "Employee Advances & Loans", "ASSET", "DEBIT", "1000", "N", "BS", "Y"),
         ("2000", "Liabilities", "LIABILITY", "CREDIT", None, "Y", "BS", "Y"),
+        ("2001", "Accounts Payable - Vendors", "LIABILITY", "CREDIT", "2000", "N", "BS", "Y"),
         ("2100", "Salaries Payable", "LIABILITY", "CREDIT", "2000", "N", "BS", "Y"),
         ("2110", "PF Payable", "LIABILITY", "CREDIT", "2000", "N", "BS", "Y"),
         ("2120", "ESI Payable", "LIABILITY", "CREDIT", "2000", "N", "BS", "Y"),
@@ -112,6 +114,9 @@ def accounts(db):
         ("5003", "Incentives & Bonus Expense", "EXPENSE", "DEBIT", "5000", "N", "PL", "Y"),
         ("5004", "Employer PF Contribution", "EXPENSE", "DEBIT", "5000", "N", "PL", "Y"),
         ("5005", "Employer ESI Contribution", "EXPENSE", "DEBIT", "5000", "N", "PL", "Y"),
+        ("5101", "Office Rent & Facilities", "EXPENSE", "DEBIT", "5000", "N", "PL", "Y"),
+        ("5102", "Electricity, Water & Utilities", "EXPENSE", "DEBIT", "5000", "N", "PL", "Y"),
+        ("5104", "Cloud & Hosting Infrastructure", "EXPENSE", "DEBIT", "5000", "N", "PL", "Y"),
     ]
     for code, name, atype, norm, parent, is_grp, stmt, active in rows:
         db.add(Account(

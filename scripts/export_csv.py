@@ -19,6 +19,8 @@ TABLES = [
     "invoices",
     "invoice_items",
     "invoice_payments",
+    "vendors",
+    "expenses",
 ]
 
 

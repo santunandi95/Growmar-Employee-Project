@@ -57,3 +57,30 @@ Returns a signed JWT bearer token (`Authorization: Bearer <token>`) with `user_i
   - `POST /invoices/{id}/payments` posts `Dr 1001 Bank` / `Cr 1100 Accounts Receivable`, updates `amount_paid` and `balance_due`, and transitions to `PARTIALLY_PAID` or `PAID`.
   - `POST /invoices/{id}/cancel` cancels a `DRAFT` invoice directly, or reverses the ledger entry of a `SENT`/`OVERDUE` unpaid invoice before marking it `CANCELLED`.
 - **Receivables (`GET /receivables` & `GET /reports/receivables-reconciliation`):** Lists open invoices by client (`SENT`, `PARTIALLY_PAID`, `OVERDUE`) and verifies Check 3 (`ledger_1100 == open_invoices_due`).
+
+---
+
+## Vendors & Expenses (`app/api/expenses.py`) — Task 11
+- **Vendors (`GET /vendors`, `POST /vendors`, `GET /vendors/{vendor_id}`):** Vendor master directory (30 seeded vendors).
+- **Bill Flow (`SUBMITTED -> APPROVED -> PAID`):**
+  - `POST /expenses` creates a `SUBMITTED` bill (supports `check_duplicates=true` to block suspected duplicates with `409 DUPLICATE_BILL`).
+  - `POST /expenses/{expense_id}/approve` enforces **separation of duties** (`submitted_by != approved_by`) and posts `Dr category_account (amount_excl_gst, cost_center=department_id) + Dr 1200 GST ITC (gst_amount) / Cr 2001 Accounts Payable - Vendors (total_amount)`.
+  - `POST /expenses/{expense_id}/pay` rejects unapproved bills (`422`) and posts `Dr 2001 / Cr 1001` to clear the payable without double-counting the expense.
+- **Spend Report, Duplicates & Check 4:**
+  - `GET /expenses/spend-report` aggregates bills by month and vendor (`197,476,837.90` across 501 bills and 18 months).
+  - `GET /expenses/duplicates` detects exact (`vendor_id` + `bill_reference`) and fuzzy (`vendor_id` + `amount_excl_gst` within `±7` days) duplicate bills.
+  - `GET /reports/payables-reconciliation` verifies Check 4 (`ledger_2001 == unpaid_expenses_due == 11,646,021.20`, `diff == 0.00`).
+
+---
+
+## Payroll-to-Ledger Integration (`app/api/payroll.py`) — Task 12
+- **Run Lifecycle (`DRAFT -> PROCESSED -> APPROVED -> PAID` + `REVERSED`):**
+  - `POST /payroll/runs/{run_id}/process` runs the Task 7 calculation engine (`calculate_employee_month`) across active employees.
+  - `POST /payroll/runs/{run_id}/approve` wraps run approval and ledger posting inside an **atomic database savepoint (`with db.begin_nested():`)** using idempotency key `payroll:YYYY-MM:ZNT` (`source_type='PAYROLL_RUN'`) and links `journal_entry_id` on the run. Double-clicking approve never posts twice (`post_created=false`), and a mid-run ledger failure rolls back both the run status and the journal entry.
+  - `POST /payroll/runs/{run_id}/reverse` cancels an approved/paid run (`status='REVERSED'`) and posts an opposite reversing journal entry.
+  - `GET /reports/payroll-ledger-reconciliation` verifies Check 2 across all 18 months (`PR-2025-04` to `PR-2026-09`, `diff == 0.00`).
+
+---
+
+## Authentication, Users & Role Guard (`app/api/auth.py`, `app/api/users.py`) — Task 13
+- See [docs/auth.md](auth.md) for demo credentials (`ADMIN`, `HR`, `EMPLOYEE`), 30-minute JWT lifecycle (`POST /auth/login`, `POST /auth/refresh`, `GET /auth/me`), user management (`GET/POST/PATCH /users`), deactivated user immediate token refusal (`401`), and the full route role-permission matrix.

@@ -9,6 +9,8 @@ from app.core.database import Base
 
 INVOICE_STATUSES = ("DRAFT", "SENT", "PARTIALLY_PAID", "PAID", "OVERDUE", "CANCELLED")
 OPEN_STATUSES = ("SENT", "PARTIALLY_PAID", "OVERDUE")  # these (and only these) sit in receivables (1100)
+EXPENSE_STATUSES = ("SUBMITTED", "APPROVED", "UNPAID", "PAID", "REJECTED", "CANCELLED")
+PAYABLE_EXPENSE_STATUSES = ("APPROVED", "UNPAID")  # approved bills awaiting payment sit in payables (2001)
 
 
 class Client(Base):
@@ -92,3 +94,56 @@ class InvoicePayment(Base):
     ledger_entry_id: Mapped[str | None] = mapped_column(ForeignKey("journal_entries.entry_id"))
 
     invoice = relationship("Invoice", back_populates="payments")
+
+
+class Vendor(Base):
+    """Vendor master (Task 11, 30 rows)."""
+
+    __tablename__ = "vendors"
+
+    vendor_id: Mapped[str] = mapped_column(String(10), primary_key=True)
+    vendor_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    primary_expense_account: Mapped[str | None] = mapped_column(
+        String(10), ForeignKey("chart_of_accounts.account_code")
+    )
+    payment_terms_days: Mapped[int] = mapped_column(Integer, nullable=False, default=30)
+    city: Mapped[str | None] = mapped_column(String(100))
+    gst_registration: Mapped[str | None] = mapped_column(String(40))
+    is_active: Mapped[str] = mapped_column(String(1), nullable=False, default="Y")
+
+
+class Expense(Base):
+    """Vendor expense bills with approval and payment tracking (Task 11, 501 rows)."""
+
+    __tablename__ = "expenses"
+    __table_args__ = (
+        CheckConstraint("amount_excl_gst >= 0 AND gst_amount >= 0 AND total_amount >= 0", name="ck_expense_amounts"),
+        Index("ix_expenses_vendor", "vendor_id"),
+        Index("ix_expenses_status", "status"),
+        Index("ix_expenses_date", "expense_date"),
+    )
+
+    expense_id: Mapped[str] = mapped_column(String(20), primary_key=True)
+    expense_date: Mapped[date] = mapped_column(Date, nullable=False)
+    category_account: Mapped[str] = mapped_column(
+        String(10), ForeignKey("chart_of_accounts.account_code"), nullable=False
+    )
+    vendor_id: Mapped[str] = mapped_column(String(10), ForeignKey("vendors.vendor_id"), nullable=False)
+    bill_reference: Mapped[str] = mapped_column(String(40), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    department_id: Mapped[str] = mapped_column(String(10), ForeignKey("departments.department_id"), nullable=False)
+    amount_excl_gst: Mapped[Decimal] = mapped_column(Numeric(16, 2), nullable=False)
+    gst_rate_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False, default=Decimal("18"))
+    gst_amount: Mapped[Decimal] = mapped_column(Numeric(16, 2), nullable=False)
+    total_amount: Mapped[Decimal] = mapped_column(Numeric(16, 2), nullable=False)
+    due_date: Mapped[date] = mapped_column(Date, nullable=False)
+    paid_date: Mapped[date | None] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="SUBMITTED")
+    payment_mode: Mapped[str | None] = mapped_column(String(20))
+    submitted_by: Mapped[str | None] = mapped_column(String(20))
+    approved_by: Mapped[str | None] = mapped_column(String(20))
+    ledger_entry_id: Mapped[str | None] = mapped_column(ForeignKey("journal_entries.entry_id"))
+    payment_ledger_entry_id: Mapped[str | None] = mapped_column(ForeignKey("journal_entries.entry_id"))
+
+    vendor = relationship("Vendor")
+

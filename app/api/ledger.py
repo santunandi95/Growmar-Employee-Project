@@ -8,10 +8,15 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.errors import AppError, not_found
+from app.core.security import require_role
 from app.models.ledger import Account, JournalEntry
 from app.services import ledger_service as svc
 
-router = APIRouter(prefix="/ledger", tags=["Ledger"])
+router = APIRouter(
+    prefix="/ledger",
+    tags=["Ledger"],
+    dependencies=[Depends(require_role("ADMIN"))],
+)
 
 
 class LineIn(BaseModel):
@@ -125,3 +130,8 @@ def post_payroll(run_id: str, created_by: str | None = None, db: Session = Depen
     out = entry_dict(entry)
     out["created"] = created
     return out
+
+
+@router.get("/reconciliation/payroll", summary="Check 2: Reconcile payroll runs against PAYROLL_RUN ledger entries")
+def payroll_reconciliation(month: str | None = None, db: Session = Depends(get_db)):
+    return svc.reconcile_payroll_ledger(db, month=month)

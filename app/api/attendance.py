@@ -10,10 +10,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal
+from app.core.security import require_role
 from app.models.attendance import Attendance, Holiday, LeaveBalance, LeaveRequest, LeaveType
 from app.services import attendance_service as svc
 
-router = APIRouter(tags=["Attendance & Leave"])
+router = APIRouter(
+    tags=["Attendance & Leave"],
+    dependencies=[Depends(require_role("ADMIN", "HR", "EMPLOYEE"))],
+)
 
 
 def get_db():

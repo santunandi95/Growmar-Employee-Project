@@ -347,3 +347,94 @@ def post_payroll_run(db: Session, run_id: str, created_by: str | None = None) ->
     if not run.journal_entry_id:
         run.journal_entry_id = entry.entry_id
     return entry, True
+
+
+def reverse_payroll_run(
+    db: Session,
+    run_id: str,
+    *,
+    reversed_by: str | None = None,
+    reason: str | None = None,
+) -> tuple[PayrollRun, JournalEntry]:
+    """Cancel a posted payroll run and reverse its journal entry in one atomic savepoint (Task 12 Challenge)."""
+    run = db.get(PayrollRun, run_id)
+    if run is None:
+        raise LedgerError(f"Payroll run {run_id} not found.")
+    if run.status == "REVERSED":
+        raise LedgerError(f"Payroll run {run_id} is already reversed.")
+
+    je_id = run.journal_entry_id
+    if not je_id:
+        existing = db.scalars(
+            select(JournalEntry)
+            .where(JournalEntry.source_type == "PAYROLL_RUN", JournalEntry.source_id == run_id)
+            .order_by(JournalEntry.entry_id.desc())
+        ).first()
+        if existing:
+            je_id = existing.entry_id
+    if not je_id:
+        raise LedgerError(f"Payroll run {run_id} has no posted journal entry to reverse.")
+
+    with db.begin_nested():
+        rev = reverse_entry(
+            db,
+            je_id,
+            entry_date=run.period_end,
+            created_by=reversed_by,
+            reason=reason or f"Payroll run {run_id} reversed",
+        )
+        run.status = "REVERSED"
+        db.flush()
+    return run, rev
+
+
+def reconcile_payroll_ledger(db: Session, month: str | None = None) -> dict:
+    """Check 2: Reconcile every payroll run (all 18 months or one month) against its PAYROLL_RUN ledger entry."""
+    q = select(PayrollRun).order_by(PayrollRun.period_start)
+    runs = [r for r in db.scalars(q) if r.status != "REVERSED"]
+    if month:
+        runs = [r for r in runs if r.period_start.strftime("%Y-%m") == month or r.run_id == f"PR-{month}"]
+
+    rows: list[dict] = []
+    max_diff = ZERO
+    all_ok = True
+    for r in runs:
+        je = None
+        if r.journal_entry_id:
+            je = db.get(JournalEntry, r.journal_entry_id)
+        if je is None:
+            je = db.scalars(
+                select(JournalEntry)
+                .where(JournalEntry.source_type == "PAYROLL_RUN", JournalEntry.source_id == r.run_id)
+                .order_by(JournalEntry.entry_id.desc())
+            ).first()
+
+        run_cost = money(r.total_employer_cost)
+        ledger_dr = money(je.total_debit) if je else ZERO
+        ledger_cr = money(je.total_credit) if je else ZERO
+        diff = abs(run_cost - ledger_dr)
+        if diff > max_diff:
+            max_diff = diff
+        row_ok = (je is not None) and (diff == ZERO) and (ledger_dr == ledger_cr)
+        all_ok = all_ok and row_ok
+        rows.append({
+            "run_id": r.run_id,
+            "month": r.period_start.strftime("%Y-%m"),
+            "status": r.status,
+            "employees_paid": r.employees_paid,
+            "total_gross": str(money(r.total_gross)),
+            "total_net": str(money(r.total_net)),
+            "total_employer_cost": str(run_cost),
+            "journal_entry_id": je.entry_id if je else None,
+            "ledger_debit": str(ledger_dr),
+            "ledger_credit": str(ledger_cr),
+            "difference": str(run_cost - ledger_dr),
+            "ok": row_ok,
+        })
+    return {
+        "runs_checked": len(rows),
+        "max_difference": str(max_diff),
+        "ok": all_ok,
+        "runs": rows,
+    }
+
