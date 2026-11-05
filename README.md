@@ -154,3 +154,47 @@ PASS  CHECK 4 (PAYABLES -> 2001)      ledger_2001=11,646,021.20, unpaid_expenses
   - Balance & LOP: Approving a half-day paid leave deducts `0.5` from `cl_balance`/`sl_balance`/`el_balance`; an unpaid half-day records `HALF_DAY_UNPAID` in `attendance`, which adds `0.5` to `lop_days`.
 - **Leave state flow (Task 6):** Requests begin in `pending` and move to `approved`, `rejected`, or `cancelled`. Approvers cannot approve their own request (`requester != approver`). Overlapping active requests are rejected. Approving deducts from `LeaveBalance`, rejecting releases `pending_days`, and cancelling an approved request restores the balance.
 - **Delete sets `exit_date`** (to `DEMO_TODAY`) and `is_active=false`; payroll preserves all history.
+
+---
+
+## Phase 3 Notes: Tasks 14 & 15
+
+### Task 14: Tax rules as data
+**How Task 7 found tax before:** module constants (`STANDARD_DEDUCTION`, `REBATE_THRESHOLD`, `CESS_RATE`, `PF_*`, `ESI_*`, `PT_*`, `OT_*`) and a hard-coded `_SLABS` list in `payroll_engine.py`. The `tax_slabs`, `tax_parameters` and `statutory_rates` sheets were loaded but never read.
+
+**Now:** `app/services/tax_rules.py` reads those three tables (typed by migration `0006`). `load_rules(db, month)` returns the rules **in force on that date** (latest `effective_from` on or before it), so a new tax year never changes last year's maths. Built-in defaults equal the sheet values and apply only if the tables are empty. Only the 85% safety cap (Rule 12, a business rule) stays in code.
+
+**Tax in steps** (`GET /api/v1/tax/calculate?annual_pay=...` shows every step): taxable = pay - standard deduction; slab tax; rebate (taxable <= 12,00,000 gives 0) or marginal relief above it; cess 4%; annual tax; **monthly TDS = annual / 12** (unrounded annual before dividing; see below).
+
+**Endpoints** (`/api/v1/tax`): `GET /slabs`, `GET /rules`, `GET /calculate` (HR/Admin); `PATCH /slabs/{id}` and `GET /changes` (**ADMIN only**, strict: no token gives 401, HR gives 403). Every change is validated (bands must start at 0 and touch with no gap or overlap, rate 0-100) and written to `tax_rule_changes` (who, old, new, reason). Reports: `GET /tax/reports/{pf|esi|tds}?month=YYYY-MM[&department_id=]`, each with a reconciliation block against payroll sums and ledger accounts 2110/2120/2130.
+
+**Past months:** approved/paid runs keep their saved items (`test_saved_payroll_items_are_not_altered_by_a_later_slab_change`). A dry run or re-process of an open month uses current rules; rules are dated, so add a row with a new `effective_from` for a new year rather than editing history.
+
+**Evidence:** [before/after tax](reports/evidence/tax_change_before_after.txt) (EMP-0002, 2026-09: TDS 14,449.07, then 15,489.07 at 18%, then 14,449.07 restored) and [PF/ESI/TDS report](reports/evidence/statutory_report_2026-09.txt) (all three equal payroll sums and the ledger).
+
+**Correction found while doing this task:** earlier notes said payroll matched "to the paisa", but the check only allowed 0.01 per row, and 116 of 7,340 rows were really 0.01 off (TDS summed 4 paise away from the ledger for PR-2026-09). Cause: the annual tax was rounded to paise before dividing by 12. Dividing the unrounded annual tax now gives **0 rows off at 0.00** and TDS equal to ledger account 2130 in every run.
+
+**Think for yourself: old and new tax regime together, what would change?**
+- `tax_slabs` already has a `regime` column; add `OLD` slabs, and a per-employee regime choice (`employee_tax_regime`: employee, financial year, regime, chosen on).
+- The old regime has deductions (80C, HRA exemption, home-loan interest, 80D...), so we would need a declarations and proof table; the standard deduction differs (50,000 vs 75,000), and rebate threshold and cess may differ per regime. Parameters would need a regime column too.
+- Questions to ask: Can employees switch mid-year? Who approves declarations and proofs, and what if proof is late? How is TDS spread when the choice changes? Is the choice per financial year? What does a payslip show? What happens to a leaver's projection? Which regime is the default if nobody chooses?
+
+### Task 15: Trial balance, profit and loss, balance sheet
+`app/services/financial_reports.py` (pure functions plus DB feeders). Endpoints (ADMIN, under `/api/v1/ledger/reports`): `trial-balance?from=&to=` (opening, movement, closing, mismatches), `profit-and-loss?from=&to=`, `balance-sheet?as_of=`. Group accounts (1000, 2000, 3000, 4000, 5000) are headings whose figure is rolled up from detail accounts, so nothing is counted twice; the contra account 1590 reduces assets. There are no year-end closing entries, so **Assets = Liabilities + Equity + current profit**.
+
+Run `python verify_ledgerforge.py summary --data exports/` (headline figures from the source CSVs) and `python -m scripts.export_reports` then `python verify_ledgerforge.py trial-balance exports/trial_balance.csv --data exports/`. Result: revenue 1,260,930,052.00, expenses 1,036,246,464.42, profit 224,683,587.58; assets 463,762,958.65 = liabilities 77,499,607.07 + equity 161,579,764.00 + profit 224,683,587.58; trial balance 0 mismatches. The `summary` command is my own check built from the CSVs because the official `verify_ledgerforge.py` was never in the repo, so please compare with the official `summary` output when you have it.
+
+**Think for yourself: one department's profit without code?** Income is not tagged to departments (invoice lines post revenue without a cost centre), but expenses and payroll are (`cost_center_department_id`). Sum that department's expense lines, then decide how to assign revenue (by client owner, by invoice item type, or a split). Missing: revenue by department, shared costs (rent, cloud) allocation rules, and inter-department charges.
+
+**Mini challenge: invoice and payroll run to the balance sheet**
+```mermaid
+flowchart LR
+  I[Invoice sent] --> J1["Dr 1100 Receivable / Cr 4001-4004 Revenue / Cr 2200 GST"]
+  P[Payment received] --> J2["Dr 1001 Bank / Cr 1100"]
+  R[Payroll run approved] --> J3["Dr 5001-5005 expense / Cr 2100 net pay, 2110 PF, 2120 ESI, 2130 TDS, 2140 PT"]
+  J1 & J2 & J3 --> L[(journal_lines)]
+  L --> TB[Trial balance] --> PL[Profit and loss: 4xxx minus 5xxx]
+  TB --> BS["Balance sheet: 1100, 1001 assets; 2100-2200 liabilities; plus profit in equity"]
+  PL --> BS
+```
+An invoice raises an asset (receivable) and income; payment swaps receivable for cash. Payroll raises expenses and liabilities until salaries, PF, ESI and TDS are paid out.

@@ -11,6 +11,7 @@ from app.core.errors import AppError, not_found
 from app.core.security import require_role
 from app.models.ledger import Account, JournalEntry
 from app.services import ledger_service as svc
+from app.services import financial_reports as fin
 
 router = APIRouter(
     prefix="/ledger",
@@ -71,6 +72,31 @@ def balance(account_code: str, as_of: date | None = None, db: Session = Depends(
 @router.get("/trial-balance", summary="Every account with total debits and credits")
 def trial_balance(as_of: date | None = None, db: Session = Depends(get_db)):
     return svc.trial_balance(db, as_of)
+
+
+@router.get("/reports/trial-balance", summary="Task 15: trial balance for a date range (opening, movement, closing)")
+def report_trial_balance(date_from: date | None = Query(None, alias="from"), date_to: date | None = Query(None, alias="to"),
+                         db: Session = Depends(get_db)):
+    _check_range(date_from, date_to)
+    return fin.trial_balance(db, date_from, date_to)
+
+
+@router.get("/reports/profit-and-loss", summary="Task 15: revenue, expenses and net profit for a date range")
+def report_profit_and_loss(date_from: date | None = Query(None, alias="from"), date_to: date | None = Query(None, alias="to"),
+                           db: Session = Depends(get_db)):
+    _check_range(date_from, date_to)
+    return fin.profit_and_loss(db, date_from, date_to)
+
+
+@router.get("/reports/balance-sheet", summary="Task 15: assets, liabilities, equity and current profit on a date")
+def report_balance_sheet(as_of: date | None = None, db: Session = Depends(get_db)):
+    return fin.balance_sheet(db, as_of)
+
+
+def _check_range(date_from: date | None, date_to: date | None) -> None:
+    if date_from and date_to and date_from > date_to:
+        raise AppError(422, "VALIDATION_ERROR", "'from' must not be after 'to'",
+                       [{"field": "from", "issue": "after 'to'"}])
 
 
 @router.get("/journal-entries", summary="List journal entries (newest first)")

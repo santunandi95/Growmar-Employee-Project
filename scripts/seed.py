@@ -25,6 +25,7 @@ from app.models.attendance import Attendance, Holiday, LeaveBalance, LeaveReques
 from app.models.payroll import PayrollAdjustment, PayrollItem, PayrollRun
 from app.models.ledger import Account, JournalEntry, JournalLine
 from app.models.billing import Client, Expense, Invoice, InvoiceItem, InvoicePayment, Vendor
+from app.models.tax import StatutoryRate, TaxParameter, TaxSlab
 from scripts.common import ROOT, convert, load_sheet, raw_table
 
 BATCH = 5000
@@ -53,11 +54,13 @@ CORE = [  # (sheet, model)
     ("invoice_payments", InvoicePayment),
     ("vendors", Vendor),
     ("expenses", Expense),
+    ("tax_slabs", TaxSlab),
+    ("tax_parameters", TaxParameter),
+    ("statutory_rates", StatutoryRate),
 ]
 # Staging tables loaded generically from sheet dtypes (formalised in later tasks).
 RAW = [
     "performance_reviews",
-    "tax_slabs", "tax_parameters", "statutory_rates",
 ]
 BCRYPT_ROUNDS = int(os.getenv("BCRYPT_ROUNDS", "10"))
 RAW_META = MetaData()
@@ -102,7 +105,7 @@ def ensure_raw_tables(conn) -> dict:
 
 
 def clear_tables(conn) -> None:
-    names = ", ".join(f'"{n}"' for n in ["payroll_adjustments", "payroll_items"] + [s for s, _ in CORE] + RAW)
+    names = ", ".join(f'"{n}"' for n in ["tax_rule_changes", "payroll_adjustments", "payroll_items"] + [s for s, _ in CORE] + RAW)
     conn.execute(text(f"TRUNCATE {names} CASCADE"))
     log("cleared all managed tables")
 

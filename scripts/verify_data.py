@@ -22,7 +22,7 @@ COUNT_TABLES = [
     "holidays", "leave_types", "leave_requests", "leave_balances", "attendance", "payroll_runs",
     "chart_of_accounts", "journal_entries", "journal_lines",
     "clients", "invoices", "invoice_items", "invoice_payments",
-    "vendors", "expenses",
+    "vendors", "expenses", "tax_slabs", "tax_parameters", "statutory_rates",
 ]
 
 
@@ -222,7 +222,88 @@ def verify_checks_dir(data_dir: str) -> int:
     return 0 if (chk1_ok and chk2_ok and chk3_ok and chk4_ok) else 1
 
 
+def _load_books(data_dir: str):
+    d = Path(data_dir)
+    coa = pd.read_csv(d / "chart_of_accounts.csv", dtype={"account_code": str})
+    jl = pd.read_csv(d / "journal_lines.csv", dtype={"account_code": str})
+    return coa, jl
+
+
+def _money(v) -> Decimal:
+    return Decimal(str(v)).quantize(Decimal("0.01"))
+
+
+def _net_by_account(jl: pd.DataFrame) -> dict[str, Decimal]:
+    """Debit-positive net per account, summed straight from the journal lines (independent of the API code)."""
+    out: dict[str, Decimal] = {}
+    for code, dr, cr in zip(jl["account_code"], jl["debit"], jl["credit"]):
+        out[code] = out.get(code, Decimal("0")) + _money(dr) - _money(cr)
+    return out
+
+
+def verify_summary(data_dir: str) -> int:
+    """Headline figures straight from the source journal CSVs (no API, no service code involved)."""
+    coa, jl = _load_books(data_dir)
+    net = _net_by_account(jl)
+    typ = dict(zip(coa["account_code"], coa["account_type"]))
+    detail = {c for c, g in zip(coa["account_code"], coa["is_group"]) if g == "N"}
+    on_group = sorted(c for c in net if c not in detail)
+
+    def total(t: str, sign: int) -> Decimal:
+        return sum((sign * v for c, v in net.items() if c in detail and typ.get(c) == t), Decimal("0"))
+
+    revenue, expenses = total("INCOME", -1), total("EXPENSE", 1)
+    profit = revenue - expenses
+    assets, liabilities, equity = total("ASSET", 1), total("LIABILITY", -1), total("EQUITY", -1)
+    dr = sum((_money(v) for v in jl["debit"]), Decimal("0"))
+    cr = sum((_money(v) for v in jl["credit"]), Decimal("0"))
+    gap = assets - (liabilities + equity + profit)
+    print(f"SUMMARY  journal lines={len(jl)}  total_debit={dr:,.2f}  total_credit={cr:,.2f}")
+    print(f"SUMMARY  revenue={revenue:,.2f}  expenses={expenses:,.2f}  net_profit={profit:,.2f}")
+    print(f"SUMMARY  assets={assets:,.2f}  liabilities={liabilities:,.2f}  equity={equity:,.2f}  "
+          f"current_profit={profit:,.2f}")
+    ok = dr == cr and gap == 0 and not on_group
+    print(f"{'PASS' if ok else 'FAIL'}  ASSETS = LIABILITIES + EQUITY + PROFIT  difference={gap:,.2f}  "
+          f"postings_to_group_accounts={len(on_group)}")
+    return 0 if ok else 1
+
+
+def verify_trial_balance(tb_csv: str, data_dir: str) -> int:
+    """Compare an exported trial balance (account_code, debit, credit) with the journal lines, account by account."""
+    path = Path(tb_csv)
+    if not path.exists():
+        print(f"FAIL  FILE       {tb_csv} not found")
+        return 1
+    _, jl = _load_books(data_dir)
+    net = {c: v for c, v in _net_by_account(jl).items() if v != 0}
+    tb = pd.read_csv(path, dtype={"account_code": str})
+    mine: dict[str, Decimal] = {}
+    for code, dr, cr in zip(tb["account_code"], tb["debit"], tb["credit"]):
+        mine[code] = mine.get(code, Decimal("0")) + _money(dr) - _money(cr)
+    mine = {c: v for c, v in mine.items() if v != 0}
+    bad = sorted(c for c in set(net) | set(mine) if net.get(c, Decimal("0")) != mine.get(c, Decimal("0")))
+    tdr = sum((_money(v) for v in tb["debit"]), Decimal("0"))
+    tcr = sum((_money(v) for v in tb["credit"]), Decimal("0"))
+    ok = not bad and tdr == tcr
+    print(f"{'PASS' if ok else 'FAIL'}  TRIAL BALANCE  accounts={len(mine)}  total_debit={tdr:,.2f}  "
+          f"total_credit={tcr:,.2f}  mismatches={len(bad)}" + (f" ({', '.join(bad[:10])})" if bad else ""))
+    return 0 if ok else 1
+
+
+def _arg(flag: str, default: str) -> str:
+    if flag in sys.argv:
+        i = sys.argv.index(flag)
+        if i + 1 < len(sys.argv):
+            return sys.argv[i + 1]
+    return default
+
+
 def main() -> None:
+    if len(sys.argv) >= 2 and sys.argv[1].lower() == "summary":
+        sys.exit(verify_summary(_arg("--data", "exports")))
+    if len(sys.argv) >= 2 and sys.argv[1].lower() in ("trial-balance", "trial_balance"):
+        file = sys.argv[2] if len(sys.argv) >= 3 and not sys.argv[2].startswith("--") else "exports/trial_balance.csv"
+        sys.exit(verify_trial_balance(file, _arg("--data", "exports")))
     if len(sys.argv) >= 3 and sys.argv[1].lower() == "payroll":
         sys.exit(verify_payroll_csv(sys.argv[2]))
     if len(sys.argv) >= 2 and sys.argv[1].lower() == "checks":

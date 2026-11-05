@@ -33,7 +33,8 @@ def _clean():
     yield
     with engine.begin() as conn:
         conn.execute(text(
-            "TRUNCATE expenses, vendors, invoice_payments, invoice_items, invoices, clients, "
+            "TRUNCATE tax_rule_changes, tax_slabs, tax_parameters, statutory_rates, "
+            "expenses, vendors, invoice_payments, invoice_items, invoices, clients, "
             "journal_lines, journal_entries, chart_of_accounts, "
             "payroll_adjustments, payroll_items, payroll_runs, "
             "attendance, leave_balances, leave_requests, leave_types, holidays, "

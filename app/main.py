@@ -3,7 +3,7 @@ import logging
 from fastapi import APIRouter, Depends, FastAPI
 from sqlalchemy.orm import Session
 
-from app.api import attendance, auth, billing, expenses, health, hr, ledger, payroll, payslips, salary, users
+from app.api import attendance, auth, billing, expenses, health, hr, ledger, payroll, payslips, salary, tax, users
 from app.core import errors
 from app.core.config import get_settings
 from app.core.database import get_db
@@ -33,6 +33,7 @@ v1.include_router(payslips.router)
 v1.include_router(ledger.router)
 v1.include_router(billing.router)
 v1.include_router(expenses.router)
+v1.include_router(tax.router)
 
 
 @v1.get(

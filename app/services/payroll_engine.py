@@ -1,4 +1,4 @@
-"""Payroll calculation engine — Task 7.
+﻿"""Payroll calculation engine â€” Task 7.
 
 Rules (all money uses Decimal with ROUND_HALF_UP, never float):
 
@@ -7,26 +7,26 @@ Rules (all money uses Decimal with ROUND_HALF_UP, never float):
 2.  days_employed = (min(exit_date, month_end) - max(hire_date, month_start)).days + 1
     (clamped to [0, calendar_days])
     lop_days from attendance; payable_days = max(0, days_employed - lop_days)
-3.  Each component earned = round_half_up(monthly_amount × payable_days / calendar_days, 2)
+3.  Each component earned = round_half_up(monthly_amount Ã— payable_days / calendar_days, 2)
     earned_fixed_pay = sum of 5 rounded components
 4.  Overtime: roles with overtime_eligible='Y' only; hours = min(50, total OT hours in month)
-    overtime_pay = round(hours × (monthly_fixed_gross / 208) × 2, 2)
+    overtime_pay = round(hours Ã— (monthly_fixed_gross / 208) Ã— 2, 2)
 5.  variable_pay and other_deductions from payroll_adjustments table
 6.  gross_pay = earned_fixed + overtime + variable
 7.  PF (pf_applicable='Y' employees only):
-      employee = employer = round(0.12 × min(basic_earned, 15000), 2)
-8.  ESI (esi_applicable='Y', monthly_fixed_gross ≤ 21000):
-      employee = round(0.0075 × gross, 2)
-      employer = round(0.0325 × gross, 2)
-9.  Professional tax: 200 if gross ≥ 25000 else 0
-10. TDS = round(annual_tax(monthly_fixed_gross × 12) / 12 × payable_days / calendar_days, 2)
+      employee = employer = round(0.12 Ã— min(basic_earned, 15000), 2)
+8.  ESI (esi_applicable='Y', monthly_fixed_gross â‰¤ 21000):
+      employee = round(0.0075 Ã— gross, 2)
+      employer = round(0.0325 Ã— gross, 2)
+9.  Professional tax: 200 if gross â‰¥ 25000 else 0
+10. TDS = round(annual_tax(monthly_fixed_gross Ã— 12) / 12 Ã— payable_days / calendar_days, 2)
          + variable_tds if variable_pay > 0 (variable_tds = round(annual_tax(variable_pay*12)/12, 2))
 11. annual_tax(a): taxable = max(0, a - 75000)
       apply FY slabs (5%/10%/15%/20%/25%/30% above 4L bands)
-      if taxable ≤ 1,200,000 → tax = 0 (rebate); else apply marginal relief
+      if taxable â‰¤ 1,200,000 â†’ tax = 0 (rebate); else apply marginal relief
       multiply by 1.04 (cess)
-12. Safety cap: if total_deductions > 0.85 × gross → loan_recovery = 0 (set other_deductions = 0)
-      TDS = max(0, round(0.85 × gross, 2) - (pf_emp + esi_emp + prof_tax))
+12. Safety cap: if total_deductions > 0.85 Ã— gross â†’ loan_recovery = 0 (set other_deductions = 0)
+      TDS = max(0, round(0.85 Ã— gross, 2) - (pf_emp + esi_emp + prof_tax))
 13. net_pay = gross - total_deductions
     employer_cost = gross + pf_employer + esi_employer
 """
@@ -46,37 +46,28 @@ from app.models.hr import Employee, EmployeeAssignment, Role
 from app.models.payroll import PayrollAdjustment
 from app.models.salary import SalaryStructure
 from app.services.attendance_service import count_unpaid_days
+from app.services.tax_rules import DEFAULT_RULES, TaxRules, annual_tax as _annual_tax, load_rules, slab_tax
 
-# ──────────────────────────────────────────────────────────────────────────────
+# â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 # Constants (sourced from statutory_rates sheet)
-# ──────────────────────────────────────────────────────────────────────────────
+# â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-PF_RATE = Decimal("0.12")
-PF_WAGE_CEILING = Decimal("15000")
-ESI_EMPLOYEE_RATE = Decimal("0.0075")
-ESI_EMPLOYER_RATE = Decimal("0.0325")
-ESI_WAGE_LIMIT = Decimal("21000")
-PT_AMOUNT = Decimal("200")
-PT_THRESHOLD = Decimal("25000")
-OT_MULTIPLIER = Decimal("2")
-OT_MONTHLY_CAP = Decimal("50")
-WORKING_HOURS = Decimal("208")
-STANDARD_DEDUCTION = Decimal("75000")
-REBATE_THRESHOLD = Decimal("1200000")
-CESS_RATE = Decimal("0.04")
-SAFETY_CAP = Decimal("0.85")
-
-# FY slabs (same for FY2025-26 and FY2026-27 in this dataset)
-# (lower_bound, upper_bound_or_None, rate)
-_SLABS = [
-    (Decimal("0"), Decimal("400000"), Decimal("0")),
-    (Decimal("400000"), Decimal("800000"), Decimal("0.05")),
-    (Decimal("800000"), Decimal("1200000"), Decimal("0.10")),
-    (Decimal("1200000"), Decimal("1600000"), Decimal("0.15")),
-    (Decimal("1600000"), Decimal("2000000"), Decimal("0.20")),
-    (Decimal("2000000"), Decimal("2400000"), Decimal("0.25")),
-    (Decimal("2400000"), None, Decimal("0.30")),
-]
+# Defaults only: the live numbers come from the tax_slabs / tax_parameters / statutory_rates tables via
+# app.services.tax_rules.load_rules(). These aliases keep older imports working.
+PF_RATE = DEFAULT_RULES.pf_employee_rate
+PF_WAGE_CEILING = DEFAULT_RULES.pf_wage_ceiling
+ESI_EMPLOYEE_RATE = DEFAULT_RULES.esi_employee_rate
+ESI_EMPLOYER_RATE = DEFAULT_RULES.esi_employer_rate
+ESI_WAGE_LIMIT = DEFAULT_RULES.esi_wage_limit
+PT_AMOUNT = DEFAULT_RULES.pt_amount
+PT_THRESHOLD = DEFAULT_RULES.pt_threshold
+OT_MULTIPLIER = DEFAULT_RULES.ot_multiplier
+OT_MONTHLY_CAP = DEFAULT_RULES.ot_monthly_cap_hours
+WORKING_HOURS = DEFAULT_RULES.working_hours
+STANDARD_DEDUCTION = DEFAULT_RULES.standard_deduction
+REBATE_THRESHOLD = DEFAULT_RULES.rebate_threshold
+CESS_RATE = DEFAULT_RULES.cess_rate
+SAFETY_CAP = Decimal("0.85")  # business safety rule (Rule 12), not a statutory rate: stays in code
 
 
 def _D(v) -> Decimal:
@@ -87,48 +78,23 @@ def _round2(v: Decimal) -> Decimal:
     return v.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
-# ──────────────────────────────────────────────────────────────────────────────
-# Tax helper (Rule 11)
-# ──────────────────────────────────────────────────────────────────────────────
+# â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# Tax helper (Rule 11): thin wrappers over the data-driven tax_rules module
+# â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-def _slab_tax(taxable_income: Decimal) -> Decimal:
-    """Raw slab tax before cess (no rebate logic)."""
-    tax = Decimal("0")
-    for lo, hi, rate in _SLABS:
-        if taxable_income <= lo:
-            break
-        band = (min(taxable_income, hi) if hi else taxable_income) - lo
-        tax += band * rate
-    return tax
+def _slab_tax(taxable_income: Decimal, slabs=None) -> Decimal:
+    """Raw slab tax before cess (no rebate logic). Defaults to the built-in slabs."""
+    return slab_tax(taxable_income, DEFAULT_RULES.slabs if slabs is None else slabs)
 
 
-def annual_tax(annual_gross: Decimal) -> Decimal:
-    """Compute annual income tax with cess (Rule 11).
-
-    taxable = max(0, annual_gross - 75000)
-    Apply rebate: if taxable ≤ 1,200,000 → tax = 0 (with marginal relief)
-    else apply slabs, then multiply by 1.04
-    """
-    taxable = max(Decimal("0"), annual_gross - STANDARD_DEDUCTION)
-    if taxable <= Decimal("0"):
-        return Decimal("0")
-
-    raw = _slab_tax(taxable)
-
-    # Marginal relief: if taxable ≤ rebate threshold, no tax
-    if taxable <= REBATE_THRESHOLD:
-        return Decimal("0")
-
-    # Marginal relief: tax capped at (taxable - rebate_threshold)
-    marginal_cap = taxable - REBATE_THRESHOLD
-    raw = min(raw, marginal_cap)
-
-    return _round2(raw * (Decimal("1") + CESS_RATE))
+def annual_tax(annual_gross: Decimal, rules: TaxRules | None = None, exact: bool = False) -> Decimal:
+    """Annual income tax with rebate, marginal relief and cess (Rule 11), using `rules` (default: built-in)."""
+    return _annual_tax(annual_gross, rules or DEFAULT_RULES, exact=exact)
 
 
-# ──────────────────────────────────────────────────────────────────────────────
+# â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 # Payroll result dataclass
-# ──────────────────────────────────────────────────────────────────────────────
+# â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 @dataclass
 class PayrollResult:
@@ -167,9 +133,9 @@ class PayrollResult:
     calculation_note: str = ""
 
 
-# ──────────────────────────────────────────────────────────────────────────────
+# â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 # Main calculation
-# ──────────────────────────────────────────────────────────────────────────────
+# â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def calculate_employee_month(
     employee_id: str,
@@ -184,8 +150,9 @@ def calculate_employee_month(
     month_end = date(month_start.year, month_start.month,
                      calendar.monthrange(month_start.year, month_start.month)[1])
     cal_days = _D(month_end.day)
+    rules = load_rules(db, month_start)  # dated rules from the tax tables (never hard-coded numbers)
 
-    # ── Employee record ──────────────────────────────────────────────────────
+    # â”€â”€ Employee record â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     emp: Employee | None = db.get(Employee, employee_id)
     if emp is None:
         return None
@@ -202,11 +169,11 @@ def calculate_employee_month(
     days_employed = (emp_end - emp_start).days + 1
     days_employed = max(0, min(days_employed, int(cal_days)))
 
-    # ── Salary structure valid on first payable day ──────────────────────────
+    # â”€â”€ Salary structure valid on first payable day â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     # Use hire_date if joiner mid-month, else month_start
     structure_date = emp_start  # first day actually employed in this month
 
-    # ── Role & Department from assignment on structure date ──────────────────
+    # â”€â”€ Role & Department from assignment on structure date â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     asgn = db.scalars(
         select(EmployeeAssignment).where(
             EmployeeAssignment.employee_id == employee_id,
@@ -255,11 +222,11 @@ def calculate_employee_month(
 
     monthly_fixed_gross = basic_m + hra_m + conv_m + med_m + special_m
 
-    # ── LOP days from attendance (Rule 2) ────────────────────────────────────
+    # â”€â”€ LOP days from attendance (Rule 2) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     lop_days = count_unpaid_days(employee_id, month_start.year, month_start.month, db)
     payable_days = max(Decimal("0"), _D(days_employed) - lop_days)
 
-    # ── Earned components (Rule 3) ───────────────────────────────────────────
+    # â”€â”€ Earned components (Rule 3) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     def prorate(monthly: Decimal) -> Decimal:
         if cal_days == 0:
             return Decimal("0")
@@ -272,7 +239,7 @@ def calculate_employee_month(
     special_e = prorate(special_m)
     earned_fixed = basic_e + hra_e + conv_e + med_e + special_e
 
-    # ── Overtime (Rule 4) ────────────────────────────────────────────────────
+    # â”€â”€ Overtime (Rule 4) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     ot_hours = Decimal("0")
     ot_pay = Decimal("0")
     if overtime_eligible:
@@ -284,12 +251,12 @@ def calculate_employee_month(
             )
         ).all()
         total_ot = sum((Decimal(str(r.overtime_hours)) for r in rows if r.overtime_hours), Decimal("0"))
-        ot_hours = min(OT_MONTHLY_CAP, total_ot)
-        if ot_hours > 0 and WORKING_HOURS > 0:
-            hourly = monthly_fixed_gross / WORKING_HOURS
-            ot_pay = _round2(ot_hours * hourly * OT_MULTIPLIER)
+        ot_hours = min(rules.ot_monthly_cap_hours, total_ot)
+        if ot_hours > 0 and rules.working_hours > 0:
+            hourly = monthly_fixed_gross / rules.working_hours
+            ot_pay = _round2(ot_hours * hourly * rules.ot_multiplier)
 
-    # ── Variable pay / other deductions (Rule 5) ─────────────────────────────
+    # â”€â”€ Variable pay / other deductions (Rule 5) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     adj = db.scalars(
         select(PayrollAdjustment).where(
             PayrollAdjustment.run_id == run_id,
@@ -301,47 +268,47 @@ def calculate_employee_month(
     variable_pay_type = adj.variable_pay_type if adj else None
     other_deductions = _D(adj.other_deductions) if adj else Decimal("0")
 
-    # ── Gross pay (Rule 6) ───────────────────────────────────────────────────
+    # â”€â”€ Gross pay (Rule 6) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     gross_pay = earned_fixed + ot_pay + variable_pay
 
-    # ── PF (Rule 7) ──────────────────────────────────────────────────────────
+    # â”€â”€ PF (Rule 7) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     pf_emp = Decimal("0")
     pf_employer = Decimal("0")
     if emp.pf_applicable == "Y":
-        pf_base = min(basic_e, PF_WAGE_CEILING)
-        pf_emp = _round2(PF_RATE * pf_base)
-        pf_employer = pf_emp  # employer = employee PF
+        pf_base = min(basic_e, rules.pf_wage_ceiling)
+        pf_emp = _round2(rules.pf_employee_rate * pf_base)
+        pf_employer = _round2(rules.pf_employer_rate * pf_base)
 
-    # ── ESI (Rule 8) ──────────────────────────────────────────────────────────
+    # â”€â”€ ESI (Rule 8) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     esi_emp = Decimal("0")
     esi_employer = Decimal("0")
     is_permanent = (emp.employment_type == "Permanent") or (emp.employment_type is None and emp.esi_applicable == "Y")
-    if is_permanent and monthly_fixed_gross <= ESI_WAGE_LIMIT:
-        esi_emp = _round2(ESI_EMPLOYEE_RATE * gross_pay)
-        esi_employer = _round2(ESI_EMPLOYER_RATE * gross_pay)
+    if is_permanent and monthly_fixed_gross <= rules.esi_wage_limit:
+        esi_emp = _round2(rules.esi_employee_rate * gross_pay)
+        esi_employer = _round2(rules.esi_employer_rate * gross_pay)
 
-    # ── Professional tax (Rule 9) ─────────────────────────────────────────────
-    prof_tax = PT_AMOUNT if gross_pay >= PT_THRESHOLD else Decimal("0")
+    # â”€â”€ Professional tax (Rule 9) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    prof_tax = rules.pt_amount if gross_pay >= rules.pt_threshold else Decimal("0")
 
-    # ── TDS (Rule 10) ─────────────────────────────────────────────────────────
+    # â”€â”€ TDS (Rule 10) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     annual_fixed = monthly_fixed_gross * 12
-    annual_fixed_tax = annual_tax(annual_fixed)
+    annual_fixed_tax = annual_tax(annual_fixed, rules, exact=True)
     monthly_tds = _round2(annual_fixed_tax / 12 * payable_days / cal_days) if cal_days > 0 else Decimal("0")
 
     variable_tds = Decimal("0")
     if variable_pay > 0:
-        variable_tds = _round2(annual_tax(annual_fixed + variable_pay) - annual_fixed_tax)
+        variable_tds = _round2(annual_tax(annual_fixed + variable_pay, rules, exact=True) - annual_fixed_tax)
 
     tds = monthly_tds + variable_tds
 
-    # ── Safety cap (Rule 12) ──────────────────────────────────────────────────
+    # â”€â”€ Safety cap (Rule 12) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     total_before_cap = pf_emp + esi_emp + prof_tax + tds + other_deductions
     if total_before_cap > SAFETY_CAP * gross_pay:
         other_deductions = Decimal("0")
         max_total = _round2(SAFETY_CAP * gross_pay)
         tds = max(Decimal("0"), max_total - (pf_emp + esi_emp + prof_tax))
 
-    # ── Totals (Rule 13) ──────────────────────────────────────────────────────
+    # â”€â”€ Totals (Rule 13) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     total_deductions = pf_emp + esi_emp + prof_tax + tds + other_deductions
     net_pay = gross_pay - total_deductions
     employer_cost = gross_pay + pf_employer + esi_employer

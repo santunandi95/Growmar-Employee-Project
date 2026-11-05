@@ -1,0 +1,41 @@
+account_code,account_name,debit,credit
+1001,Bank - Operating Account,290962361.45,0.00
+1100,Accounts Receivable,139394278.00,0.00
+1200,GST Input Credit,1706319.20,0.00
+1300,Employee Advances & Loans,0.00,0.00
+1500,Fixed Assets - Gross Block,50000000.00,0.00
+1590,Accumulated Depreciation,0.00,18300000.00
+2001,Accounts Payable,0.00,11646021.20
+2100,Salaries Payable,0.00,48089678.30
+2110,PF Payable,0.00,1456710.58
+2120,ESI Payable,0.00,3208.06
+2130,TDS on Salary Payable,0.00,5882724.93
+2140,Professional Tax Payable,0.00,84800.00
+2200,GST Output Payable,0.00,10336464.00
+2300,Accrued Expenses,0.00,0.00
+3001,Share Capital,0.00,100000000.00
+3100,Retained Earnings,0.00,61579764.00
+4001,Software Services Revenue,0.00,664335300.00
+4002,Subscription (SaaS) Revenue,0.00,318649700.00
+4003,Consulting Revenue,0.00,157094600.00
+4004,Support & Maintenance Revenue,0.00,119125000.00
+4900,Other Income (Interest),0.00,1725452.00
+5001,Salaries & Wages,786905752.64,0.00
+5002,Overtime Expense,3024619.28,0.00
+5003,Incentives & Bonus,59696588.35,0.00
+5004,Employer PF Contribution,11888910.15,0.00
+5005,Employer ESI Contribution,70522.00,0.00
+5101,Office Rent,38154210.00,0.00
+5102,Utilities,6832160.00,0.00
+5103,Internet & Telecom,5087240.00,0.00
+5104,Cloud Hosting,27934680.00,0.00
+5105,Software Subscriptions,15261680.00,0.00
+5106,Travel & Conveyance,11309390.00,0.00
+5107,Marketing & Advertising,21422910.00,0.00
+5108,Professional Fees,13017270.00,0.00
+5109,Recruitment Costs,9110710.00,0.00
+5110,Training & Development,5306170.00,0.00
+5111,Insurance,11418030.00,0.00
+5112,Office Supplies,3391480.00,0.00
+5201,Depreciation,6300000.00,0.00
+5301,Bank Charges,114142.00,0.00

@@ -3,7 +3,7 @@
 - Total rows tested: 7,340
 - Exactly matched rows: 7,340 (100.00%)
 - Target: >= 99.00%
-- Execution time: 23.8s
+- Execution time: 18.7s
 
 ## Status: 100.00% Exact Match
 

@@ -28,6 +28,8 @@ def load_sheet(name: str) -> pd.DataFrame:
     if csv.exists():
         df = pd.read_csv(csv)
         for col in df.columns:
+            if col in ("income_from", "income_to"):
+                continue  # money bands, not dates (a bare number would silently become a 1970 timestamp)
             if col.endswith(("_date", "_from", "_to")) or col in ("created_at", "last_login_at", "holiday_date"):
                 try:
                     df[col] = pd.to_datetime(df[col])

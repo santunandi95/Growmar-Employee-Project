@@ -27,7 +27,7 @@ Row counts after `python -m scripts.seed --reset`.
 | invoice_payments | 709 | 709 | yes |
 | vendors | 30 | 30 | yes |
 | expenses | 501 | 501 | yes |
-| performance_reviews | 1,740 | 1,740 | yes |
 | tax_slabs | 14 | 14 | yes |
 | tax_parameters | 3 | 3 | yes |
 | statutory_rates | 11 | 11 | yes |
+| performance_reviews | 1,740 | 1,740 | yes |

@@ -1,0 +1,25 @@
+TASK 14: STATUTORY REPORTS 2026-09
+====================================================================================================
+PF  run=PR-2026-09  source=recalculated by payroll engine (no saved items)  employees=422  totals={"basic_earned": "18721706.83", "employee_pf": "728355.29", "employer_pf": "728355.29", "total_pf": "1456710.58"}
+    reconciliation: {"report_total": "1456710.58", "payroll_items_sum": "1456710.58", "matches_payroll": true, "ledger_account": "2110", "ledger_credit": "1456710.58", "matches_ledger": true}
+    {'employee_id': 'EMP-0002', 'name': 'Jatin Jayaraman', 'department_id': 'D08', 'basic_earned': '63620.00', 'employee_pf': '1800.00', 'employer_pf': '1800.00', 'total_pf': '3600.00'}
+    {'employee_id': 'EMP-0004', 'name': 'Zaid Selvam', 'department_id': 'D03', 'basic_earned': '46065.00', 'employee_pf': '1800.00', 'employer_pf': '1800.00', 'total_pf': '3600.00'}
+    {'employee_id': 'EMP-0006', 'name': 'Tejas Chowdhury', 'department_id': 'D00', 'basic_earned': '201375.00', 'employee_pf': '1800.00', 'employer_pf': '1800.00', 'total_pf': '3600.00'}
+    {'employee_id': 'EMP-0011', 'name': 'Hemant Mathew', 'department_id': 'D07', 'basic_earned': '10770.00', 'employee_pf': '1292.40', 'employer_pf': '1292.40', 'total_pf': '2584.80'}
+    {'employee_id': 'EMP-0013', 'name': 'Mohan Annamalai', 'department_id': 'D04', 'basic_earned': '20596.77', 'employee_pf': '1800.00', 'employer_pf': '1800.00', 'total_pf': '3600.00'}
+
+ESI  run=PR-2026-09  source=recalculated by payroll engine (no saved items)  employees=4  totals={"gross_pay": "80201.50", "employee_esi": "601.51", "employer_esi": "2606.55", "total_esi": "3208.06"}
+    reconciliation: {"report_total": "3208.06", "payroll_items_sum": "3208.06", "matches_payroll": true, "ledger_account": "2120", "ledger_credit": "3208.06", "matches_ledger": true}
+    {'employee_id': 'EMP-0294', 'name': 'Sowmya Patel', 'department_id': 'D06', 'gross_pay': '19308.53', 'employee_esi': '144.81', 'employer_esi': '627.53', 'total_esi': '772.34'}
+    {'employee_id': 'EMP-0346', 'name': 'Gayathri Bhat', 'department_id': 'D06', 'gross_pay': '17025.31', 'employee_esi': '127.69', 'employer_esi': '553.32', 'total_esi': '681.01'}
+    {'employee_id': 'EMP-0639', 'name': 'Deepika Subramanian', 'department_id': 'D06', 'gross_pay': '23097.31', 'employee_esi': '173.23', 'employer_esi': '750.66', 'total_esi': '923.89'}
+    {'employee_id': 'EMP-0664', 'name': 'Venkat Siddiqui', 'department_id': 'D06', 'gross_pay': '20770.35', 'employee_esi': '155.78', 'employer_esi': '675.04', 'total_esi': '830.82'}
+
+TDS  run=PR-2026-09  source=recalculated by payroll engine (no saved items)  employees=174  totals={"gross_pay": "38358533.16", "variable_pay": "4217356.90", "tds": "5882724.93"}
+    reconciliation: {"report_total": "5882724.93", "payroll_items_sum": "5882724.93", "matches_payroll": true, "ledger_account": "2130", "ledger_credit": "5882724.93", "matches_ledger": true}
+    {'employee_id': 'EMP-0002', 'name': 'Jatin Jayaraman', 'department_id': 'D08', 'gross_pay': '159050.00', 'variable_pay': '0.00', 'tds': '14449.07'}
+    {'employee_id': 'EMP-0004', 'name': 'Zaid Selvam', 'department_id': 'D03', 'gross_pay': '115163.00', 'variable_pay': '0.00', 'tds': '6590.43'}
+    {'employee_id': 'EMP-0006', 'name': 'Tejas Chowdhury', 'department_id': 'D00', 'gross_pay': '503438.00', 'variable_pay': '0.00', 'tds': '118722.66'}
+    {'employee_id': 'EMP-0015', 'name': 'Jatin Sharma', 'department_id': 'D01', 'gross_pay': '125312.00', 'variable_pay': '0.00', 'tds': '8173.67'}
+    {'employee_id': 'EMP-0026', 'name': 'Zaid Acharya', 'department_id': 'D04', 'gross_pay': '415447.07', 'variable_pay': '245530.07', 'tds': '78675.43'}
+
