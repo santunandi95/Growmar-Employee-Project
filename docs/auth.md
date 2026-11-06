@@ -69,3 +69,6 @@ Every protected route uses the reusable `require_role(*allowed_roles)` dependenc
 | **Expenses (AP)** | `/api/v1/vendors`, `/expenses`, `/spend-report`, `/duplicates` | `GET`, `POST` | Allow | `403` | `403` | Accounts Payable (Check 4 -> `2001`) |
 | **Expenses (AP)** | `/api/v1/expenses/{id}/approve`, `/pay` | `POST` | Allow | `403` | `403` | Separation of duties (`submitted_by != approved_by`) |
 | **Reconciliation** | `/api/v1/reports/receivables-reconciliation`, `/payables-reconciliation`, `/payroll-ledger-reconciliation` | `GET` | Allow | Allow (Payroll) | `403` | Automated ledger vs sub-ledger checks |
+| **Tax Rules** | `/api/v1/tax/slabs`, `/rules`, `/calculate`, `/reports/{pf\|esi\|tds}` | `GET` | Allow | Allow | `403` | Read tax slabs, rules, calculations & statutory reports |
+| **Tax Admin** | `/api/v1/tax/slabs/{id}`, `/changes` | `PATCH`, `GET` | Allow | `403` | `403` | Admin-only rule changes & audit trail (`strict=True`) |
+| **Financial Reports** | `/api/v1/ledger/reports/trial-balance`, `/profit-and-loss`, `/balance-sheet` | `GET` | Allow | `403` | `403` | Board financial statements (Task 15) |

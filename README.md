@@ -1,7 +1,7 @@
 # LedgerForge: Core Payroll, Accounting & Employee Data Engine
 
 WorkforceOS · Section 1 · Zenith Nova Technologies Pvt Ltd (fictional, fake data only).
-FastAPI + PostgreSQL 16, run with Docker Compose. Status: **Phase 2 Complete (Tasks 1–10: Foundation, Attendance, Leave, Payroll Engine, Payslip PDFs, Double-Entry Ledger & Billing/Receivables)**.
+FastAPI + PostgreSQL 16, run with Docker Compose. Status: **Phase 3 Complete (Tasks 1–15: Foundation, Attendance, Leave, Payroll Engine, Payslip PDFs, Double-Entry Ledger, Billing/Receivables, Vendors/Expenses, Payroll-to-Ledger Sync, JWT RBAC, Configurable Tax Rules & Statutory Reports, and Financial Statements)**.
 
 ## Run this project in 10 steps
 1. Install Git, Docker Desktop (running) and VS Code.
@@ -9,11 +9,11 @@ FastAPI + PostgreSQL 16, run with Docker Compose. Status: **Phase 2 Complete (Ta
 3. `cd Growmar-Employee-Project`
 4. `Copy-Item .env.example .env` (Linux/Mac: `cp .env.example .env`). `.env` is never committed.
 5. `docker compose up --build` (leave it running; API on port 8000, Postgres on 5432).
-6. In a second terminal: `docker compose exec api python -m scripts.seed --reset` (loads all 21 tables, ~42 s).
-7. `docker compose exec api python -m scripts.verify_data` (five integrity checks across all 21 tables, all say PASS).
+6. In a second terminal: `docker compose exec api python -m scripts.seed --reset` (loads all 28 tables, ~42 s).
+7. `docker compose exec api python -m scripts.verify_data` (five integrity checks across all 27 verified tables, all say PASS).
 8. `docker compose exec api python -m scripts.run_payroll_history` and `docker compose exec api python verify_ledgerforge.py payroll reports/evidence/payroll_check.csv` (verifies all 7,340 payroll rows).
-9. `docker compose exec api python -m scripts.export_csv` and `docker compose exec api python verify_ledgerforge.py checks --data exports/` (runs Check 1, Check 2, and Check 3 — all say PASS).
-10. `docker compose exec api pytest -q` (all 114 tests pass). Stop with `docker compose down`.
+9. `docker compose exec api python -m scripts.export_csv` and `docker compose exec api python verify_ledgerforge.py checks --data exports/` (runs Checks 1–4 — all say PASS).
+10. `docker compose exec api pytest -q` (all 142 tests pass). Stop with `docker compose down`.
 
 Details:
 - The DB host inside Compose is `db` (the service name), not `localhost`. From your PC use `localhost:5432` (user `wos`, db `ledgerforge`), e.g. in DBeaver.
@@ -21,12 +21,14 @@ Details:
 
 ## Load the master dataset & run all verifications
 ```bash
-docker compose exec api python -m scripts.seed --reset      # rebuild schema + load all 21 sheets from workbook 01
-docker compose exec api python -m scripts.verify_data       # 5 data-integrity checks across all 21 tables
+docker compose exec api python -m scripts.seed --reset      # rebuild schema + load all sheets from workbook 01
+docker compose exec api python -m scripts.verify_data       # 5 data-integrity checks across all 27 verified tables
 docker compose exec api python -m scripts.run_payroll_history
 docker compose exec api python verify_ledgerforge.py payroll reports/evidence/payroll_check.csv
 docker compose exec api python -m scripts.export_csv
 docker compose exec api python verify_ledgerforge.py checks --data exports/
+docker compose exec api python verify_ledgerforge.py summary --data exports/
+docker compose exec api python verify_ledgerforge.py trial-balance exports/trial_balance.csv --data exports/
 docker compose exec api pytest -v
 ```
 Tests use a throw-away database `ledgerforge_test`; your live data is untouched.

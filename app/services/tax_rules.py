@@ -156,12 +156,15 @@ def _latest(rows, key_fn):
     return best
 
 
-def load_rules(db: Session, on_date: date, regime: str = "NEW") -> TaxRules:
+def load_rules(db: Session, on_date: date, regime: str = "NEW", *, allow_defaults: bool = True) -> TaxRules:
     """Rules in force on `on_date`. Cached per session and date (a rule change clears the cache)."""
     cache = db.info.setdefault("tax_rules_cache", {})
     key = (on_date, regime)
     if key in cache:
-        return cache[key]
+        cached = cache[key]
+        if not allow_defaults and cached.source != "database":
+            raise RuntimeError("Tax rule tables (tax_slabs, tax_parameters, statutory_rates) are empty.")
+        return cached
 
     d = DEFAULT_RULES
     slab_rows = db.scalars(
@@ -175,6 +178,10 @@ def load_rules(db: Session, on_date: date, regime: str = "NEW") -> TaxRules:
         db.scalars(select(StatutoryRate).where(StatutoryRate.effective_from <= on_date)).all(),
         lambda r: r.parameter,
     )
+
+    has_db_rules = bool(slab_rows and param_rows and stat_rows)
+    if not allow_defaults and not has_db_rules:
+        raise RuntimeError("Tax rule tables (tax_slabs, tax_parameters, statutory_rates) are empty.")
 
     if slab_rows:
         newest = max(r.effective_from for r in slab_rows)

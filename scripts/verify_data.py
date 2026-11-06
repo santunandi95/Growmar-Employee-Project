@@ -1,11 +1,13 @@
 """Data-integrity, payroll-answer-key, and accounting reconciliation verifier.
 
 Usage:
-  python -m scripts.verify_data
-  python -m scripts.verify_data payroll reports/evidence/payroll_check.csv
+  python verify_ledgerforge.py
   python verify_ledgerforge.py payroll reports/evidence/payroll_check.csv
   python verify_ledgerforge.py checks --data exports/
+  python verify_ledgerforge.py summary --data exports/
+  python verify_ledgerforge.py trial-balance exports/trial_balance.csv --data exports/
 """
+import argparse
 from decimal import Decimal
 from pathlib import Path
 import sys
@@ -19,7 +21,8 @@ from scripts.common import ROOT, load_sheet
 COUNT_TABLES = [
     "departments", "roles", "employees", "users", "employee_assignments",
     "salary_components", "salary_revisions", "salary_structures",
-    "holidays", "leave_types", "leave_requests", "leave_balances", "attendance", "payroll_runs",
+    "holidays", "leave_types", "leave_requests", "leave_balances", "attendance",
+    "payroll_runs", "payroll_items",
     "chart_of_accounts", "journal_entries", "journal_lines",
     "clients", "invoices", "invoice_items", "invoice_payments",
     "vendors", "expenses", "tax_slabs", "tax_parameters", "statutory_rates",
@@ -243,6 +246,10 @@ def _net_by_account(jl: pd.DataFrame) -> dict[str, Decimal]:
 
 def verify_summary(data_dir: str) -> int:
     """Headline figures straight from the source journal CSVs (no API, no service code involved)."""
+    d = Path(data_dir)
+    if not d.exists() or not (d / "chart_of_accounts.csv").exists() or not (d / "journal_lines.csv").exists():
+        print(f"FAIL  DATA DIR   {data_dir} missing chart_of_accounts.csv or journal_lines.csv")
+        return 1
     coa, jl = _load_books(data_dir)
     net = _net_by_account(jl)
     typ = dict(zip(coa["account_code"], coa["account_type"]))
@@ -274,6 +281,10 @@ def verify_trial_balance(tb_csv: str, data_dir: str) -> int:
     if not path.exists():
         print(f"FAIL  FILE       {tb_csv} not found")
         return 1
+    d = Path(data_dir)
+    if not d.exists() or not (d / "journal_lines.csv").exists():
+        print(f"FAIL  DATA DIR   {data_dir} missing journal_lines.csv")
+        return 1
     _, jl = _load_books(data_dir)
     net = {c: v for c, v in _net_by_account(jl).items() if v != 0}
     tb = pd.read_csv(path, dtype={"account_code": str})
@@ -290,29 +301,55 @@ def verify_trial_balance(tb_csv: str, data_dir: str) -> int:
     return 0 if ok else 1
 
 
-def _arg(flag: str, default: str) -> str:
-    if flag in sys.argv:
-        i = sys.argv.index(flag)
-        if i + 1 < len(sys.argv):
-            return sys.argv[i + 1]
-    return default
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="verify_ledgerforge.py",
+        description="LedgerForge data-integrity, payroll-answer-key, and accounting reconciliation verifier.",
+    )
+    sub = parser.add_subparsers(dest="command")
+
+    p_payroll = sub.add_parser("payroll", help="Verify calculated payroll CSV against the 7,340-row answer key")
+    p_payroll.add_argument(
+        "csv_path",
+        nargs="?",
+        default="reports/evidence/payroll_check.csv",
+        help="Path to calculated payroll CSV (default: reports/evidence/payroll_check.csv)",
+    )
+
+    p_checks = sub.add_parser("checks", help="Run accounting Checks 1-4 (Trial Balance, Payroll, Receivables, Payables)")
+    p_checks.add_argument("--data", default="exports", help="Directory containing exported CSVs (default: exports)")
+
+    p_summary = sub.add_parser("summary", help="Print official headline financial figures from source CSVs")
+    p_summary.add_argument("--data", default="exports", help="Directory containing exported CSVs (default: exports)")
+
+    p_tb = sub.add_parser(
+        "trial-balance",
+        aliases=["trial_balance"],
+        help="Verify exported trial balance CSV against journal_lines.csv",
+    )
+    p_tb.add_argument(
+        "tb_csv",
+        nargs="?",
+        default="exports/trial_balance.csv",
+        help="Path to exported trial balance CSV (default: exports/trial_balance.csv)",
+    )
+    p_tb.add_argument("--data", default="exports", help="Directory containing exported CSVs (default: exports)")
+
+    return parser
 
 
-def main() -> None:
-    if len(sys.argv) >= 2 and sys.argv[1].lower() == "summary":
-        sys.exit(verify_summary(_arg("--data", "exports")))
-    if len(sys.argv) >= 2 and sys.argv[1].lower() in ("trial-balance", "trial_balance"):
-        file = sys.argv[2] if len(sys.argv) >= 3 and not sys.argv[2].startswith("--") else "exports/trial_balance.csv"
-        sys.exit(verify_trial_balance(file, _arg("--data", "exports")))
-    if len(sys.argv) >= 3 and sys.argv[1].lower() == "payroll":
-        sys.exit(verify_payroll_csv(sys.argv[2]))
-    if len(sys.argv) >= 2 and sys.argv[1].lower() == "checks":
-        data_dir = "exports"
-        if "--data" in sys.argv:
-            idx = sys.argv.index("--data")
-            if idx + 1 < len(sys.argv):
-                data_dir = sys.argv[idx + 1]
-        sys.exit(verify_checks_dir(data_dir))
+def main(argv: list[str] | None = None) -> None:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+
+    if args.command == "summary":
+        sys.exit(verify_summary(args.data))
+    if args.command in ("trial-balance", "trial_balance"):
+        sys.exit(verify_trial_balance(args.tb_csv, args.data))
+    if args.command == "payroll":
+        sys.exit(verify_payroll_csv(args.csv_path))
+    if args.command == "checks":
+        sys.exit(verify_checks_dir(args.data))
 
     results = run()
     width = max(len(n) for n, _, _ in results)

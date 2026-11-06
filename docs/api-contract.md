@@ -25,6 +25,11 @@ Status: **built** = implemented and tested, **planned** = in a later task.
 | Payslips | `GET /payslips/{employee_id}/{run_id}`, `GET /payslips/{employee_id}/{run_id}/pdf`, `POST /payslips/batch` | built (Task 8) |
 | Ledger | `GET /ledger/accounts`, `GET /ledger/accounts/{code}/balance?as_of=`, `GET /ledger/trial-balance?as_of=`, `GET/POST /ledger/journal-entries`, `GET /ledger/journal-entries/{id}`, `POST /ledger/journal-entries/{id}/reverse`, `POST /ledger/payroll-runs/{run_id}/post` | built (Task 9) |
 | Billing & Receivables | `GET /clients`, `GET/POST /invoices`, `GET /invoices/{id}`, `POST /invoices/{id}/send`, `POST /invoices/{id}/payments`, `POST /invoices/{id}/cancel`, `GET /receivables`, `GET /reports/receivables-reconciliation` | built (Task 10) |
+| Vendors & Expenses | `GET/POST /vendors`, `GET /vendors/{id}`, `GET/POST /expenses`, `POST /expenses/{id}/approve\|pay`, `GET /expenses/spend-report`, `GET /expenses/duplicates`, `GET /reports/payables-reconciliation` | built (Task 11) |
+| Payroll -> Ledger | `POST /payroll/runs/{id}/process\|approve\|pay\|reverse`, `GET /reports/payroll-ledger-reconciliation` | built (Task 12) |
+| Users & RBAC | `POST /auth/refresh`, `GET/POST /users`, `PATCH /users/{id}` | built (Task 13) |
+| Tax & Statutory | `GET /tax/slabs`, `PATCH /tax/slabs/{id}`, `GET /tax/rules`, `GET /tax/calculate`, `GET /tax/changes`, `GET /tax/reports/{pf\|esi\|tds}` | built (Task 14) |
+| Financial Statements | `GET /ledger/reports/trial-balance`, `GET /ledger/reports/profit-and-loss`, `GET /ledger/reports/balance-sheet` | built (Task 15) |
 | Health | `GET /health` | built (Task 1) |
 
 ## Built endpoints: details

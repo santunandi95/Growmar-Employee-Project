@@ -67,11 +67,14 @@ def test_changing_a_slab_in_the_rules_object_changes_the_tax():
 
 def test_empty_tables_fall_back_to_defaults_then_data_wins(db):
     assert tax_rules.load_rules(db, date(2026, 9, 1)).source == "defaults"
+    with pytest.raises(RuntimeError):
+        tax_rules.load_rules(db, date(2026, 9, 1), allow_defaults=False)
     _seed_rules(db)
     _seed_params(db)
+    db.add(StatutoryRate(parameter="PF_EMPLOYEE_RATE", effective_from=date(2025, 4, 1), value=D("12.0")))
     db.commit()
     tax_rules.clear_rules_cache(db)
-    r = tax_rules.load_rules(db, date(2026, 9, 1))
+    r = tax_rules.load_rules(db, date(2026, 9, 1), allow_defaults=False)
     assert r.source == "database" and r.standard_deduction == D("75000") and r.cess_rate == D("0.04")
     assert [s.rate for s in r.slabs][:4] == [D("0"), D("0.05"), D("0.1"), D("0.15")]
 
@@ -229,9 +232,32 @@ def test_pf_esi_tds_reports_equal_payroll_sums_and_the_ledger(client, tax_users,
     assert want["pf"] > 0 and want["esi"] > 0 and want["tds"] > 0
     for kind, key in (("pf", "total_pf"), ("esi", "total_esi"), ("tds", "tds")):
         rep = client.get(f"/api/v1/tax/reports/{kind}?month=2026-09", headers=admin).json()
+        assert rep["source"] == "saved payroll_items"
         assert D(rep["totals"][key]) == want[kind]
         assert rep["reconciliation"]["matches_payroll"] is True
         assert rep["reconciliation"]["matches_ledger"] is True  # ties to 2110 / 2120 / 2130
     assert client.get("/api/v1/tax/reports/gst?month=2026-09", headers=admin).status_code == 404
     assert client.get("/api/v1/tax/reports/pf?month=2030-01", headers=admin).status_code == 404
     assert client.get("/api/v1/tax/reports/pf?month=2026-09", headers=_hdr(client, "EMP-0003")).status_code == 403
+
+
+def test_verify_cli_help_and_exit_codes(capsys, tmp_path):
+    from scripts import verify_data
+
+    # --help prints usage and exits with 0 without executing database checks
+    with pytest.raises(SystemExit) as exc:
+        verify_data.main(["--help"])
+    assert exc.value.code == 0
+    out = capsys.readouterr().out
+    assert "usage: verify_ledgerforge.py" in out
+
+    # Missing file / data dir returns non-zero exit code and prints FAIL
+    with pytest.raises(SystemExit) as exc2:
+        verify_data.main(["payroll", str(tmp_path / "missing.csv")])
+    assert exc2.value.code == 1
+    assert "FAIL" in capsys.readouterr().out
+
+    with pytest.raises(SystemExit) as exc3:
+        verify_data.main(["checks", "--data", str(tmp_path / "missing_dir")])
+    assert exc3.value.code == 1
+    assert "FAIL" in capsys.readouterr().out

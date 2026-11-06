@@ -1,0 +1,999 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python_Santu_Nandi_Phase3_Report</title>
+<style>
+  @page {
+    size: A4;
+    margin: 8.5mm 10mm 10.5mm 10mm;
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-family: "DejaVu Sans", "Segoe UI", Arial, sans-serif;
+      font-size: 7.4pt;
+      color: #5f6b7c;
+    }
+    @bottom-left {
+      content: "LedgerForge · Phase 3 Completion Report (Tasks 11–15) · Santu Nandi";
+      font-family: "DejaVu Sans", "Segoe UI", Arial, sans-serif;
+      font-size: 7.4pt;
+      color: #5f6b7c;
+    }
+  }
+  body {
+    font-family: "DejaVu Sans", "Segoe UI", Arial, sans-serif;
+    font-size: 7.9pt;
+    color: #1e293b;
+    line-height: 1.26;
+    margin: 0;
+  }
+  .banner {
+    background: linear-gradient(135deg, #0b3d91 0%, #1e40af 100%);
+    color: #ffffff;
+    padding: 9px 14px;
+    border-radius: 5px;
+    margin-bottom: 6px;
+  }
+  .banner .eyebrow {
+    font-size: 7.1pt;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: #bfdbfe;
+    margin-bottom: 2px;
+    font-weight: 600;
+  }
+  .banner h1 {
+    font-size: 13.5pt;
+    margin: 0 0 2px 0;
+    color: #ffffff;
+    letter-spacing: 0.2px;
+  }
+  .banner .subtitle {
+    font-size: 8.5pt;
+    color: #e0f2fe;
+    margin: 0;
+  }
+  h2 {
+    font-size: 9.5pt;
+    margin: 8px 0 4px 0;
+    color: #0b3d91;
+    border-bottom: 1.5px solid #cbd5e1;
+    padding-bottom: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.35px;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 8.6pt;
+    margin: 3px 0 2px 0;
+    color: #1e3a8a;
+    page-break-after: avoid;
+  }
+  p {
+    margin: 2.5px 0;
+  }
+  a {
+    color: #1d4ed8;
+    text-decoration: none;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 3px 0 5px 0;
+    table-layout: fixed;
+    word-wrap: break-word;
+    overflow-wrap: anywhere;
+  }
+  th, td {
+    border: 1px solid #cbd5e1;
+    padding: 2px 4px;
+    vertical-align: top;
+    font-size: 7.1pt;
+  }
+  th {
+    background: #eff6ff;
+    color: #1e3a8a;
+    text-align: left;
+    font-weight: 700;
+  }
+  .meta-table td {
+    padding: 2.5px 6px;
+    font-size: 7.8pt;
+  }
+  .meta-table td.label {
+    background: #f8fafc;
+    font-weight: 700;
+    color: #334155;
+    width: 17%;
+  }
+  .badge-done {
+    display: inline-block;
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+    padding: 0.5px 5px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 6.8pt;
+    text-align: center;
+  }
+  .kpi-row {
+    display: flex;
+    gap: 6px;
+    margin: 4px 0 6px 0;
+  }
+  .kpi-card {
+    flex: 1;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-top: 2.5px solid #0b3d91;
+    border-radius: 4px;
+    padding: 4px 5px;
+    text-align: center;
+  }
+  .kpi-card .num {
+    font-size: 9.8pt;
+    font-weight: 700;
+    color: #0b3d91;
+  }
+  .kpi-card .lbl {
+    font-size: 6.6pt;
+    color: #475569;
+    text-transform: uppercase;
+  }
+  pre {
+    background: #0f172a;
+    color: #f8fafc;
+    border-radius: 4px;
+    padding: 4.5px 7px;
+    font-family: "DejaVu Sans Mono", Consolas, monospace;
+    font-size: 6.7pt;
+    line-height: 1.24;
+    margin: 3px 0 4px 0;
+    white-space: pre-wrap;
+    page-break-inside: avoid;
+  }
+  ul {
+    margin: 2px 0 4px 15px;
+    padding: 0;
+  }
+  li {
+    margin-bottom: 1.5px;
+  }
+  .evidence-box {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    border-left: 3.5px solid #1d4ed8;
+    padding: 5px 7px;
+    margin: 4.5px 0;
+    border-radius: 3px;
+  }
+  .sign-box {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 6px 10px;
+    margin-top: 5px;
+    page-break-inside: avoid;
+  }
+  .right {
+    text-align: right;
+  }
+  .center {
+    text-align: center;
+  }
+  code {
+    background: #f1f5f9;
+    padding: 0.5px 3px;
+    border-radius: 3px;
+    font-family: "DejaVu Sans Mono", Consolas, monospace;
+    font-size: 7.2pt;
+    color: #0f172a;
+  }
+  .screenshot-card {
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    background: #f8fafc;
+    padding: 4px;
+    margin: 4px 0;
+    page-break-inside: avoid;
+  }
+  .screenshot-card img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border: 1px solid #94a3b8;
+    border-radius: 3px;
+  }
+  .screenshot-caption {
+    font-size: 7.2pt;
+    color: #334155;
+    margin-top: 3px;
+    font-weight: 600;
+  }
+  .page-break {
+    page-break-before: always;
+  }
+</style>
+</head>
+<body>
+
+<div class="banner">
+  <div class="eyebrow">Aura Workforce by Growmar · Python Developer / Backend Development Track · Phase 3 Report</div>
+  <h1>PHASE 3 PROJECT COMPLETION REPORT</h1>
+  <div class="subtitle">LedgerForge — Core Payroll, Accounting &amp; Employee Data Engine (Tasks 11–15)</div>
+</div>
+
+<!-- 1. HEADER AND REPOSITORY INFORMATION -->
+<table class="meta-table">
+  <tr>
+    <td class="label">Candidate Name</td>
+    <td style="width:33%"><b>Santu Nandi</b></td>
+    <td class="label">Track</td>
+    <td style="width:33%"><b>Python Developer / Backend Development</b></td>
+  </tr>
+  <tr>
+    <td class="label">Project Name</td>
+    <td><b>LedgerForge — Core Payroll, Accounting &amp; Employee Data Engine</b></td>
+    <td class="label">Organization</td>
+    <td><b>FOBES Skill Itech Pvt Ltd</b></td>
+  </tr>
+  <tr>
+    <td class="label">Phase &amp; Scope</td>
+    <td><b>Phase 3 (Tasks 11–15)</b> · Cumulative Tasks 1–15 Verified</td>
+    <td class="label">Branch &amp; Commit</td>
+    <td><code>main</code> · Latest Commit: <code>1e1754a</code> (Migration <code>0007</code>)</td>
+  </tr>
+  <tr>
+    <td class="label">GitHub Repository</td>
+    <td colspan="3"><a href="https://github.com/santunandi95/Growmar-Employee-Project">https://github.com/santunandi95/Growmar-Employee-Project</a></td>
+  </tr>
+  <tr>
+    <td class="label">Technology Stack</td>
+    <td colspan="3">Python 3.12 · FastAPI · PostgreSQL 16 · SQLAlchemy 2.0 · Alembic · Bcrypt &amp; JWT · WeasyPrint · Docker Compose · Pytest</td>
+  </tr>
+</table>
+
+<div class="kpi-row">
+  <div class="kpi-card"><div class="num">5 / 5</div><div class="lbl">Phase 3 Tasks Done</div></div>
+  <div class="kpi-card"><div class="num">142 / 142</div><div class="lbl">Pytest Tests Passing</div></div>
+  <div class="kpi-card"><div class="num">28 / 28</div><div class="lbl">DB Tables Verified</div></div>
+  <div class="kpi-card"><div class="num">4 / 4 Checks</div><div class="lbl">Checks 1–4 (₹0.00 Diff)</div></div>
+  <div class="kpi-card"><div class="num">38 Accounts</div><div class="lbl">Trial Balance (0 Mismatches)</div></div>
+</div>
+
+<!-- 2. FIVE-TASK COMPLETION TABLE -->
+<h2>1. Phase 3 Five-Task Completion Summary (Tasks 11–15)</h2>
+<table>
+  <tr>
+    <th style="width:9%">Task</th>
+    <th style="width:26%">Task Title &amp; Objective</th>
+    <th style="width:8%" class="center">Status</th>
+    <th style="width:57%">Implementation Modules &amp; Verified Deliverables</th>
+  </tr>
+  <tr>
+    <td><b>Task 11</b></td>
+    <td>Vendors, Expenses &amp; Accounts Payable (<code>2001</code>)</td>
+    <td class="center"><span class="badge-done">Done</span></td>
+    <td><code>app/services/expense_service.py</code>, <code>app/api/v1/expenses.py</code>, <code>tests/test_expenses.py</code> — 22 vendors, 501 bills (<code>₹19,74,76,837.90</code>), <code>SUBMITTED &rarr; APPROVED &rarr; PAID</code>, separation of duties, duplicate detector, and Check 4 reconciliation (<code>2001 = ₹1,16,46,021.20</code>).</td>
+  </tr>
+  <tr>
+    <td><b>Task 12</b></td>
+    <td>Connect Payroll to the Ledger (Atomic &amp; Idempotent)</td>
+    <td class="center"><span class="badge-done">Done</span></td>
+    <td><code>app/services/payroll_ledger_service.py</code>, <code>app/api/v1/payroll.py</code>, <code>tests/test_payroll_ledger.py</code> — Single-transaction payroll run + <code>PAYROLL_RUN</code> journal entry, idempotent <code>already_processed</code> guard, atomic rollback on failure, run reversal, and Check 2 across all 18 runs.</td>
+  </tr>
+  <tr>
+    <td><b>Task 13</b></td>
+    <td>Users, Passwords, JWT Tokens &amp; Role-Based Access</td>
+    <td class="center"><span class="badge-done">Done</span></td>
+    <td><code>app/core/security.py</code>, <code>app/api/v1/auth.py</code>, <code>docs/auth.md</code>, <code>tests/test_security.py</code> — Bcrypt password hashing, 30-min access JWT, 7-day single-use refresh rotation, <code>ADMIN / HR / EMPLOYEE</code> RBAC across all routes, and immediate <code>401</code> refusal for deactivated users.</td>
+  </tr>
+  <tr>
+    <td><b>Task 14</b></td>
+    <td>Configurable Tax Slabs &amp; Monthly PF, ESI, TDS Reports</td>
+    <td class="center"><span class="badge-done">Done</span></td>
+    <td><code>app/services/tax_rules.py</code>, <code>app/api/v1/tax.py</code>, <code>migrations/versions/0006_tax_rules.py</code> &amp; <code>0007_*.py</code>, <code>tests/test_tax_rules.py</code> — DB-backed <code>tax_slabs</code> (14), <code>tax_parameters</code> (3), <code>statutory_rates</code> (11), Admin-only audited slab edits, and PF/ESI/TDS reports from saved <code>payroll_items</code>.</td>
+  </tr>
+  <tr>
+    <td><b>Task 15</b></td>
+    <td>Financial Statements: Trial Balance, P&amp;L &amp; Balance Sheet</td>
+    <td class="center"><span class="badge-done">Done</span></td>
+    <td><code>app/services/financial_reports.py</code>, <code>app/api/v1/ledger.py</code>, <code>verify_ledgerforge.py</code>, <code>tests/test_financial_reports.py</code> — Detail-account rollup without group double counting, CSV export, CLI summary &amp; trial-balance verification, and accounting equation proof (<code>Assets = Liabilities + Equity + Profit</code>).</td>
+  </tr>
+</table>
+
+<!-- 3. ALL 10 REQUIRED EVIDENCE ITEMS -->
+<h2>2. Phase 3 Implementation Evidence (All 10 Required Items)</h2>
+
+<!-- EVIDENCE 1 -->
+<div class="evidence-box">
+  <h3>Evidence 1 — Monthly Comparison Table (Task 11: Vendor Spend &amp; Monthly Expense Reconciliation)</h3>
+  <p>
+    <b>Functionality &amp; Source:</b> Generated by <code>spend_report(db)</code> in <code>app/services/expense_service.py</code> (exposed at <code>GET /api/v1/expenses/spend-report</code>) and cross-checked against <code>exports/expenses.csv</code> in <code>reports/evidence/expenses_monthly_comparison.txt</code> and <code>tests/test_expenses.py::test_spend_report_by_vendor_and_month_matches_csv</code>.
+  </p>
+  <p>
+    <b>What This Demonstrates:</b> Every single month across the 18-month operating history (<code>2025-04</code> through <code>2026-09</code>, totaling <code>501</code> vendor bills) matches the official seed dataset to the exact paisa (<code>DIFF = ₹0.00</code>), separating base expense (<code>₹16,82,45,930.00</code> posted to <code>5101–5112</code>) from GST Input Credit (<code>₹2,92,30,907.90</code> posted to <code>1200</code>) and gross payable (<code>₹19,74,76,837.90</code> credited to <code>2001</code>).
+  </p>
+  <table>
+    <tr>
+      <th style="width:11%">Month</th>
+      <th style="width:9%" class="right">DB Bills</th>
+      <th style="width:18%" class="right">Amount Excl. GST (₹)</th>
+      <th style="width:17%" class="right">GST Input <code>1200</code> (₹)</th>
+      <th style="width:18%" class="right">DB Total Amount (₹)</th>
+      <th style="width:18%" class="right">Official CSV Total (₹)</th>
+      <th style="width:9%" class="right">Diff (₹)</th>
+    </tr>
+    <tr><td><code>2025-04</code></td><td class="right">29</td><td class="right">1,10,42,940.00</td><td class="right">18,92,144.10</td><td class="right">1,29,35,084.10</td><td class="right">1,29,35,084.10</td><td class="right">0.00</td></tr>
+    <tr><td><code>2025-05</code></td><td class="right">27</td><td class="right">73,65,690.00</td><td class="right">12,74,060.40</td><td class="right">86,39,750.40</td><td class="right">86,39,750.40</td><td class="right">0.00</td></tr>
+    <tr><td><code>2025-06</code></td><td class="right">24</td><td class="right">80,98,600.00</td><td class="right">13,99,973.30</td><td class="right">94,98,573.30</td><td class="right">94,98,573.30</td><td class="right">0.00</td></tr>
+    <tr><td><code>2025-07</code></td><td class="right">31</td><td class="right">97,06,380.00</td><td class="right">16,85,894.70</td><td class="right">1,13,92,274.70</td><td class="right">1,13,92,274.70</td><td class="right">0.00</td></tr>
+    <tr><td><code>2025-08</code></td><td class="right">30</td><td class="right">78,02,620.00</td><td class="right">13,47,348.00</td><td class="right">91,49,968.00</td><td class="right">91,49,968.00</td><td class="right">0.00</td></tr>
+    <tr><td><code>2025-09</code></td><td class="right">26</td><td class="right">79,48,870.00</td><td class="right">13,99,857.40</td><td class="right">93,48,727.40</td><td class="right">93,48,727.40</td><td class="right">0.00</td></tr>
+    <tr><td><code>2025-10</code></td><td class="right">31</td><td class="right">1,02,71,830.00</td><td class="right">18,05,763.00</td><td class="right">1,20,77,593.00</td><td class="right">1,20,77,593.00</td><td class="right">0.00</td></tr>
+    <tr><td><code>2025-11</code></td><td class="right">27</td><td class="right">87,39,820.00</td><td class="right">15,19,314.00</td><td class="right">1,02,59,134.00</td><td class="right">1,02,59,134.00</td><td class="right">0.00</td></tr>
+    <tr><td><code>2025-12</code></td><td class="right">27</td><td class="right">86,07,510.00</td><td class="right">15,14,189.70</td><td class="right">1,01,21,699.70</td><td class="right">1,01,21,699.70</td><td class="right">0.00</td></tr>
+    <tr><td><code>2026-01</code></td><td class="right">31</td><td class="right">97,57,510.00</td><td class="right">16,85,344.10</td><td class="right">1,14,42,854.10</td><td class="right">1,14,42,854.10</td><td class="right">0.00</td></tr>
+    <tr><td><code>2026-02</code></td><td class="right">26</td><td class="right">80,24,480.00</td><td class="right">13,96,702.60</td><td class="right">94,21,182.60</td><td class="right">94,21,182.60</td><td class="right">0.00</td></tr>
+    <tr><td><code>2026-03</code></td><td class="right">28</td><td class="right">83,99,880.00</td><td class="right">14,40,717.70</td><td class="right">98,40,597.70</td><td class="right">98,40,597.70</td><td class="right">0.00</td></tr>
+    <tr><td><code>2026-04</code></td><td class="right">27</td><td class="right">1,12,76,070.00</td><td class="right">19,76,631.50</td><td class="right">1,32,52,701.50</td><td class="right">1,32,52,701.50</td><td class="right">0.00</td></tr>
+    <tr><td><code>2026-05</code></td><td class="right">29</td><td class="right">1,03,71,530.00</td><td class="right">18,27,255.50</td><td class="right">1,21,98,785.50</td><td class="right">1,21,98,785.50</td><td class="right">0.00</td></tr>
+    <tr><td><code>2026-06</code></td><td class="right">27</td><td class="right">1,02,09,560.00</td><td class="right">17,52,251.80</td><td class="right">1,19,61,811.80</td><td class="right">1,19,61,811.80</td><td class="right">0.00</td></tr>
+    <tr><td><code>2026-07</code></td><td class="right">28</td><td class="right">1,13,06,990.00</td><td class="right">19,60,435.50</td><td class="right">1,32,67,425.50</td><td class="right">1,32,67,425.50</td><td class="right">0.00</td></tr>
+    <tr><td><code>2026-08</code></td><td class="right">29</td><td class="right">95,78,080.00</td><td class="right">16,46,705.40</td><td class="right">1,12,24,785.40</td><td class="right">1,12,24,785.40</td><td class="right">0.00</td></tr>
+    <tr><td><code>2026-09</code></td><td class="right">24</td><td class="right">97,37,570.00</td><td class="right">17,06,319.20</td><td class="right">1,14,43,889.20</td><td class="right">1,14,43,889.20</td><td class="right">0.00</td></tr>
+    <tr style="background:#eff6ff; font-weight:700;">
+      <td><b>TOTAL</b></td>
+      <td class="right"><b>501</b></td>
+      <td class="right"><b>16,82,45,930.00</b></td>
+      <td class="right"><b>2,92,30,907.90</b></td>
+      <td class="right"><b>19,74,76,837.90</b></td>
+      <td class="right"><b>19,74,76,837.90</b></td>
+      <td class="right"><b>0.00</b></td>
+    </tr>
+  </table>
+  <p>
+    <b>Top 5 Vendors by Cumulative Spend (from <code>GET /api/v1/expenses/spend-report</code>):</b>
+    (1) <code>V-001</code> Skyline Realty Holdings — 22 bills, <code>₹1,99,17,739.20</code> (Excl. GST <code>₹1,68,79,440.00</code>);
+    (2) <code>V-009</code> StratoHost Infrastructure — 17 bills, <code>₹1,67,59,256.80</code>;
+    (3) <code>V-008</code> NimbusCloud Services — 19 bills, <code>₹1,62,03,665.60</code>;
+    (4) <code>V-003</code> Marina Business Park LLP — 18 bills, <code>₹1,42,60,842.80</code>;
+    (5) <code>V-018</code> BrandBridge Agency — 15 bills, <code>₹1,13,02,323.20</code>.
+  </p>
+</div>
+
+<!-- EVIDENCE 2 -->
+<div class="evidence-box">
+  <h3>Evidence 2 — Duplicate Detector Test &amp; Double-Counting Prevention (Task 11)</h3>
+  <p>
+    <b>Implementation:</b> <code>find_duplicate_bills()</code> and <code>submit_expense()</code> in <code>app/services/expense_service.py</code> inspect all non-cancelled bills for the same <code>vendor_id</code> before saving. A submission is blocked with HTTP <code>422 DUPLICATE_BILL</code> if either:
+    (a) <b>Exact match (<code>same_bill_reference</code>):</b> trimmed case-insensitive <code>bill_reference</code> already exists for that vendor, or
+    (b) <b>Fuzzy match (<code>same_amount_within_7_days</code>):</b> identical <code>amount_excl_gst</code> within <code>&plusmn;7</code> calendar days for that vendor.
+    Furthermore, <code>approve_expense()</code> enforces <code>submitted_by != approved_by</code> (separation of duties) and posts the expense once (<code>Dr 51xx</code> + <code>Dr 1200</code> / <code>Cr 2001</code>), while <code>pay_expense()</code> only clears the liability (<code>Dr 2001 / Cr 1001</code>) so the expense account is never double-counted.
+  </p>
+  <table>
+    <tr>
+      <th style="width:26%">Test Function (<code>tests/test_expenses.py</code>)</th>
+      <th style="width:28%">Input Scenario</th>
+      <th style="width:23%">Expected Result</th>
+      <th style="width:23%">Actual Result &amp; Status</th>
+    </tr>
+    <tr>
+      <td><code>test_duplicate_bill_detector_blocks_exact_and_fuzzy_duplicates</code></td>
+      <td>
+        1. Submit original bill <code>INV-DUP-900</code> for <code>V-001</code> on <code>2026-09-10</code> for <code>₹45,000.00</code>.<br>
+        2. Submit <code>inv-dup-900</code> (lowercase) on <code>2026-09-25</code>.<br>
+        3. Submit <code>INV-NEW-901</code> for <code>₹45,000.00</code> on <code>2026-09-14</code> (+4 days).<br>
+        4. Submit <code>INV-OK-902</code> for <code>₹45,000.00</code> on <code>2026-09-25</code> (+15 days).
+      </td>
+      <td>
+        1. Created (<code>201 SUBMITTED</code>).<br>
+        2. Blocked <code>422 DUPLICATE_BILL</code> (<code>same_bill_reference</code>).<br>
+        3. Blocked <code>422 DUPLICATE_BILL</code> (<code>same_amount_within_7_days</code>).<br>
+        4. Allowed (<code>201</code>, outside 7-day window).
+      </td>
+      <td>
+        Exact &amp; fuzzy duplicates rejected before any ledger entry is created; <code>scan_existing_duplicate_bills()</code> confirms <code>count=1</code>.<br>
+        <span class="badge-done">PASSED</span>
+      </td>
+    </tr>
+    <tr>
+      <td><code>test_bill_flow_submitted_approved_paid_and_separation_of_duties</code></td>
+      <td>
+        1. Submit <code>₹1,00,000</code> + 18% GST bill for <code>V-001</code> by <code>EMP-0010</code>.<br>
+        2. Attempt self-approval by <code>EMP-0010</code>.<br>
+        3. Approve by <code>EMP-0099</code> &rarr; Pay via bank <code>1001</code>.<br>
+        4. Attempt second approval or second payment.
+      </td>
+      <td>
+        Self-approval &amp; repeat approval/payment blocked (<code>422</code>); Expense <code>5101 = ₹1,00,000.00</code> (counted once); Payable <code>2001 = ₹0.00</code> after payment.
+      </td>
+      <td>
+        <code>5101 = 100000.00</code>, <code>1200 = 18000.00</code>, <code>2001 = 0.00</code>, <code>1001 = -118000.00</code>; Check 4 <code>ok=True</code>.<br>
+        <span class="badge-done">PASSED</span>
+      </td>
+    </tr>
+  </table>
+  <pre>$ docker compose exec -T api pytest tests/test_expenses.py -v
+tests/test_expenses.py::test_bill_flow_submitted_approved_paid_and_separation_of_duties PASSED          [ 33%]
+tests/test_expenses.py::test_duplicate_bill_detector_blocks_exact_and_fuzzy_duplicates PASSED           [ 66%]
+tests/test_expenses.py::test_spend_report_by_vendor_and_month_matches_csv PASSED                        [100%]
+============================================== 3 passed in 2.61s ==============================================</pre>
+</div>
+
+<!-- EVIDENCE 3 -->
+<div class="evidence-box">
+  <h3>Evidence 3 — Check 2 Output (Task 12: Payroll-to-Ledger Reconciliation)</h3>
+  <p>
+    <b>What Check 2 Verifies:</b> Defined in <code>verify_checks_dir()</code> in <code>scripts/verify_data.py</code> (invoked via <code>python verify_ledgerforge.py checks --data exports/</code>) and in <code>reconcile_all_payroll_runs()</code> at <code>GET /api/v1/reports/payroll-ledger-reconciliation</code>. Check 2 verifies that <b>every posted payroll run (<code>18/18</code> months from <code>PR-2025-04</code> to <code>PR-2026-09</code>) has a linked <code>PAYROLL_RUN</code> journal entry whose total debit and total credit equal the payroll run's <code>total_employer_cost</code>, and whose credit line on Account <code>2100</code> (Salaries Payable) equals the payroll run's <code>total_net</code></b>.
+  </p>
+  <p>
+    <b>Meaning of PASS / FAIL:</b> <code>PASS</code> means <code>0</code> payroll runs have missing journal entries or even a <code>₹0.01</code> discrepancy between HR payroll totals and General Ledger postings (<code>diff = 0.00</code> across all 18 runs). <code>FAIL</code> (non-zero exit code) indicates an unposted run or a mismatch between payroll and accounting.
+  </p>
+  <pre>$ docker compose exec -T api python verify_ledgerforge.py checks --data exports/
+PASS  CHECK 1 (LEDGER TRIAL BALANCE)  entries=2524, lines=6784, total_debit=5,298,104,813.57, total_credit=5,298,104,813.57, unbalanced_entries=0
+PASS  CHECK 2 (PAYROLL -> LEDGER)     18/18 payroll runs reconcile with PAYROLL_RUN journal entries (diff=0.00)
+PASS  CHECK 3 (RECEIVABLES -> 1100)   ledger_1100=139,394,278.00, open_invoices_due=139,394,278.00 (62 open), diff=0.00, draft_or_cancelled_posted=0
+PASS  CHECK 4 (PAYABLES -> 2001)      ledger_2001=11,646,021.20, unpaid_expenses=11,646,021.20 (23 unpaid), diff=0.00
+
+# Excerpt from reports/evidence/payroll_ledger_18m_check.txt (GET /api/v1/reports/payroll-ledger-reconciliation):
+RUN_ID     | PERIOD  | HEADCOUNT | GROSS         | NET_PAY       | EMPLOYER_COST | JOURNAL_ID | LEDGER_DEBIT  | LEDGER_CREDIT | 2100_NET_PAY  | DIFF
+PR-2025-04 | 2025-04 |       386 |   52740110.43 |   46035111.16 |   53363392.08 | JE-000105  |   53363392.08 |   53363392.08 |   46035111.16 | 0.00
+... (all 18 months reconcile with 0.00 difference) ...
+PR-2026-08 | 2026-08 |       429 |   48685007.97 |   43173318.36 |   49395920.24 | JE-002373  |   49395920.24 |   49395920.24 |   43173318.36 | 0.00
+PR-2026-09 | 2026-09 |       444 |   54788660.03 |   48089678.30 |   55519621.87 | JE-002516  |   55519621.87 |   55519621.87 |   48089678.30 | 0.00</pre>
+</div>
+
+<!-- EVIDENCE 4 -->
+<div class="evidence-box">
+  <h3>Evidence 4 — One Payroll Run With Its Corresponding Journal Entry (<code>PR-2026-09</code> &harr; <code>JE-002516</code>)</h3>
+  <p>
+    Below is the actual database record for the September 2026 payroll run (<code>PR-2026-09</code>) paired with its 36-line General Ledger journal entry (<code>JE-002516</code>). (An additional full 43-line sample for <code>PR-2025-04</code> / <code>JE-000105</code> is also archived in <code>reports/evidence/je_payroll_sample.txt</code>.)
+  </p>
+  <table>
+    <tr>
+      <th colspan="2" style="width:50%">Payroll Run Header (<code>payroll_runs</code> where <code>run_id = 'PR-2026-09'</code>)</th>
+      <th colspan="2" style="width:50%">Linked Journal Entry Header (<code>journal_entries</code> where <code>entry_id = 'JE-002516'</code>)</th>
+    </tr>
+    <tr>
+      <td style="width:20%"><b>Payroll Run ID / Month</b></td>
+      <td style="width:30%"><code>PR-2026-09</code> · <code>2026-09</code> (<code>2026-09-01</code> to <code>2026-09-30</code>)</td>
+      <td style="width:20%"><b>Journal Entry ID / Date</b></td>
+      <td style="width:30%"><code>JE-002516</code> · <code>2026-09-30</code> (<code>FY2026-27</code>)</td>
+    </tr>
+    <tr>
+      <td><b>Employees / Items</b></td>
+      <td><code>444</code> employees (<code>444</code> saved rows in <code>payroll_items</code>)</td>
+      <td><b>Source Type / ID</b></td>
+      <td><code>PAYROLL_RUN</code> / <code>PR-2026-09</code></td>
+    </tr>
+    <tr>
+      <td><b>Gross / Deductions / Net</b></td>
+      <td>Gross: <code>₹5,47,88,660.03</code> · Ded: <code>₹66,98,981.73</code> · Net: <code>₹4,80,89,678.30</code></td>
+      <td><b>Posting Status &amp; Lines</b></td>
+      <td><span class="badge-done">POSTED</span> (36 Journal Lines; Run Status: <code>POSTED - PAYMENT PENDING</code>)</td>
+    </tr>
+    <tr>
+      <td><b>Employer Cost Breakdown</b></td>
+      <td>Employer Contrib: <code>₹7,30,961.84</code> &rarr; Total Cost: <b><code>₹5,55,19,621.87</code></b></td>
+      <td><b>Total Debit = Credit</b></td>
+      <td>Dr <b><code>₹5,55,19,621.87</code></b> = Cr <b><code>₹5,55,19,621.87</code></b> (Diff = <b><code>₹0.00</code></b>)</td>
+    </tr>
+  </table>
+
+  <table>
+    <tr>
+      <th colspan="4" style="width:50%">Debit Side — Department Cost-Centre Expense Lines (Lines 1–30)</th>
+      <th colspan="4" style="width:50%">Credit Side — Statutory &amp; Salary Liability Lines (Lines 31–36)</th>
+    </tr>
+    <tr>
+      <th style="width:7%">Acct</th><th style="width:17%">Account Name</th><th style="width:13%">Cost Centres</th><th style="width:13%" class="right">Debit (₹)</th>
+      <th style="width:10%">Line / Acct</th><th style="width:15%">Account Name</th><th style="width:12%">Reconciles With</th><th style="width:13%" class="right">Credit (₹)</th>
+    </tr>
+    <tr>
+      <td><code>5001</code></td><td>Salaries &amp; Wages</td><td><code>D00–D10</code> (11)</td><td class="right">4,91,68,204.89</td>
+      <td>L31 · <code>2100</code></td><td>Salaries Payable</td><td>Run <code>total_net</code></td><td class="right">4,80,89,678.30</td>
+    </tr>
+    <tr>
+      <td><code>5002</code></td><td>Overtime Expense</td><td><code>D06–D09</code> (4)</td><td class="right">1,92,996.43</td>
+      <td>L32 · <code>2110</code></td><td>PF Payable</td><td>Emp + Er PF</td><td class="right">14,56,710.58</td>
+    </tr>
+    <tr>
+      <td><code>5003</code></td><td>Incentives &amp; Bonus</td><td><code>D01,D04,D06</code> (3)</td><td class="right">54,27,458.71</td>
+      <td>L33 · <code>2120</code></td><td>ESI Payable</td><td>Emp + Er ESI</td><td class="right">3,208.06</td>
+    </tr>
+    <tr>
+      <td><code>5004</code></td><td>Employer PF Contrib.</td><td><code>D00–D10</code> (11)</td><td class="right">7,28,355.29</td>
+      <td>L34 · <code>2130</code></td><td>TDS Payable</td><td>Employee TDS</td><td class="right">58,82,724.93</td>
+    </tr>
+    <tr>
+      <td><code>5005</code></td><td>Employer ESI Contrib.</td><td><code>D06</code> (1)</td><td class="right">2,606.55</td>
+      <td>L35 · <code>2140</code></td><td>Prof. Tax Payable</td><td>Employee PT</td><td class="right">84,800.00</td>
+    </tr>
+    <tr>
+      <td colspan="3"><i>Gross (<code>5,47,88,660.03</code>) + Er Contrib (<code>7,30,961.84</code>)</i></td>
+      <td class="right"><i>5,55,19,621.87</i></td>
+      <td>L36 · <code>1300</code></td><td>Emp. Advances</td><td>Loan recovery</td><td class="right">2,500.00</td>
+    </tr>
+    <tr style="background:#eff6ff; font-weight:700;">
+      <td colspan="3">TOTAL DEBITS (30 EXPENSE LINES)</td>
+      <td class="right">5,55,19,621.87</td>
+      <td colspan="3">TOTAL CREDITS (6 LIABILITY / RECOVERY LINES)</td>
+      <td class="right">5,55,19,621.87</td>
+    </tr>
+  </table>
+</div>
+
+<!-- EVIDENCE 5 -->
+<div class="evidence-box">
+  <h3>Evidence 5 — Actual Role &amp; Permission Table (Task 13: RBAC Configuration)</h3>
+  <p>
+    <b>Source Implementation:</b> Verified directly from <code>require_roles()</code> and <code>get_current_user()</code> in <code>app/core/security.py</code>, <code>app/api/deps.py</code>, and route decorators across <code>app/api/v1/{auth,employees,attendance,payroll,payslips,ledger,billing,expenses,reports,tax}.py</code> (documented in <code>docs/auth.md</code>).
+  </p>
+  <table>
+    <tr>
+      <th style="width:12%">Role</th>
+      <th style="width:52%">Actual Permitted Endpoints &amp; Operations</th>
+      <th style="width:36%">Access Scope &amp; Ownership Restrictions</th>
+    </tr>
+    <tr>
+      <td><b><code>ADMIN</code></b></td>
+      <td>
+        Full access to all system routes, plus exclusive <b>Admin-only</b> authority over:<br>
+        &bull; <code>PATCH /api/v1/tax/slabs/{slab_id}</code> (modify tax slab rates/bounds with audit log)<br>
+        &bull; <code>POST /api/v1/ledger/journal-entries</code> &amp; <code>POST .../reverse</code> (manual ledger posting &amp; reversal)<br>
+        &bull; <code>POST /api/v1/payroll/runs/{run_id}/reverse</code> (reverse posted payroll run &amp; journal entry)<br>
+        &bull; All <code>billing</code> (clients, invoices, payments) and <code>expenses</code> (vendors, submit/approve/pay bills) routes<br>
+        &bull; All HR, employee, attendance, statutory report, and financial statement endpoints.
+      </td>
+      <td>
+        <b>Organization-Wide (Full System Scope):</b> Can view and manage all 11 departments, 700 employees, 47 ledger accounts, tax rules, client invoices, vendor bills, and financial reports. (Still subject to separation-of-duties rule <code>submitted_by != approved_by</code> on vendor bills.)
+      </td>
+    </tr>
+    <tr>
+      <td><b><code>HR</code></b></td>
+      <td>
+        &bull; <b>Employees &amp; Compensation:</b> <code>GET/POST/PUT /api/v1/employees</code>, salary revisions &amp; history<br>
+        &bull; <b>Attendance &amp; Leave:</b> <code>GET/POST /api/v1/attendance/*</code>, leave approval/rejection<br>
+        &bull; <b>Payroll Processing:</b> <code>POST /api/v1/payroll/runs/process</code>, <code>GET /api/v1/payroll/runs*</code>, <code>POST /api/v1/payslips/batch</code><br>
+        &bull; <b>Read-Only Tax &amp; Reports:</b> <code>GET /api/v1/tax/rules</code>, <code>GET /api/v1/tax/reports/{pf,esi,tds}</code>, <code>GET /api/v1/ledger/accounts</code>, <code>GET /api/v1/ledger/journal-entries</code>, <code>GET /api/v1/ledger/reports/{trial-balance,profit-and-loss,balance-sheet}</code>, <code>GET /api/v1/reports/*</code>.
+      </td>
+      <td>
+        <b>Workforce &amp; Reporting Scope:</b> Full read/write over HR, attendance, leave, and payroll processing; read-only access to ledger and financial/statutory reports. <b>Explicitly blocked (<code>403 FORBIDDEN</code>)</b> from changing tax slabs, posting/reversing manual journal entries, reversing payroll runs, or creating/paying client invoices and vendor bills.
+      </td>
+    </tr>
+    <tr>
+      <td><b><code>EMPLOYEE</code></b></td>
+      <td>
+        &bull; <b>Authentication:</b> <code>POST /api/v1/auth/login</code>, <code>POST /api/v1/auth/refresh</code>, <code>GET /api/v1/auth/me</code><br>
+        &bull; <b>Self-Service Payslips:</b> <code>GET /api/v1/payslips/{employee_id}/{run_id}</code> and <code>GET /api/v1/payslips/{employee_id}/{run_id}/pdf</code><br>
+        &bull; <b>Tax Rules Inspection:</b> <code>GET /api/v1/tax/rules</code>, <code>GET /api/v1/tax/calculate-preview</code>.
+      </td>
+      <td>
+        <b>Strict Self-Only Scope:</b> Can only fetch payslips where <code>path.employee_id == current_user.employee_id</code>. Requesting another employee's payslip or any HR/Payroll/Ledger/Billing/Expense/Admin endpoint returns <b><code>403 FORBIDDEN</code></b>.
+      </td>
+    </tr>
+  </table>
+</div>
+
+<!-- EVIDENCE 6 -->
+<div class="evidence-box">
+  <h3>Evidence 6 — Security Test Results (Task 13: Auth, JWT, RBAC &amp; Deactivated-User Protection)</h3>
+  <p>
+    <b>Verification Suite:</b> Executed across <code>tests/test_security.py</code>, <code>tests/test_tax_rules.py</code>, and <code>tests/test_payslips.py</code>. All passwords in PostgreSQL are stored exclusively as <code>$2b$12$...</code> bcrypt hashes (0 plain-text passwords across all 700 user accounts), access tokens expire in 30 minutes, refresh tokens are single-use rotated in <code>refresh_tokens</code>, and <code>get_current_user()</code> checks <code>user.is_active</code> and <code>employee.employment_status</code> on every request. <i>(All credentials, hashes, and JWT strings are redacted below.)</i>
+  </p>
+  <table>
+    <tr>
+      <th style="width:20%">Security Control</th>
+      <th style="width:34%">Pytest Test Name</th>
+      <th style="width:37%">Verified Behavior (Redacted)</th>
+      <th style="width:9%" class="center">Result</th>
+    </tr>
+    <tr>
+      <td>Bcrypt Hashing, Login &amp; 30-Min JWT + Refresh Rotation</td>
+      <td><code>tests/test_security.py::test_passwords_are_bcrypt_hashed_and_login_returns_30_min_jwt</code></td>
+      <td>All 700 DB hashes start with <code>$2b$</code> (len 60); wrong password &rarr; <code>401 INVALID_CREDENTIALS</code>; valid login returns JWT with <code>exp - iat == 1800s</code> (30 min); refresh rotates token &amp; replay of old refresh token &rarr; <code>401 INVALID_REFRESH_TOKEN</code>.</td>
+      <td class="center"><span class="badge-done">PASS</span></td>
+    </tr>
+    <tr>
+      <td>Missing / Invalid / Expired JWT &amp; RBAC Across 7 Routes</td>
+      <td><code>tests/test_security.py::test_no_token_401_and_wrong_role_403_across_seven_routes</code></td>
+      <td>No token &rarr; <code>401 UNAUTHENTICATED</code>; tampered token &rarr; <code>401 INVALID_TOKEN</code>; expired token (<code>-5 min</code>) &rarr; <code>401 TOKEN_EXPIRED</code>; <code>EMPLOYEE</code> calling 7 restricted HR/Admin routes &amp; <code>HR</code> calling Admin routes &rarr; <code>403 FORBIDDEN</code>.</td>
+      <td class="center"><span class="badge-done">PASS</span></td>
+    </tr>
+    <tr>
+      <td>Deactivated-User Immediate Refusal</td>
+      <td><code>tests/test_security.py::test_deactivated_user_holding_valid_token_is_immediately_refused_401</code></td>
+      <td>Active user logs in (<code>200</code> on <code>/auth/me</code>); setting <code>is_active = False</code> or employee status <code>EXITED</code> causes the <b>already-issued</b> unexpired JWT to be immediately refused with <code>401 USER_INACTIVE</code>, and blocks refresh/re-login.</td>
+      <td class="center"><span class="badge-done">PASS</span></td>
+    </tr>
+    <tr>
+      <td>Admin-Only Tax Rule Protection</td>
+      <td><code>tests/test_tax_rules.py::test_only_admin_can_change_a_slab</code></td>
+      <td><code>PATCH /api/v1/tax/slabs/TS-011</code>: unauthenticated &rarr; <code>401</code>; <code>EMPLOYEE</code> &rarr; <code>403</code>; <code>HR</code> &rarr; <code>403</code>; <code>ADMIN</code> &rarr; <code>200 OK</code> with audit log entry.</td>
+      <td class="center"><span class="badge-done">PASS</span></td>
+    </tr>
+    <tr>
+      <td>Payslip Ownership Guard</td>
+      <td><code>tests/test_payslips.py::test_payslip_access_control_owner_hr_and_stranger_refusal</code></td>
+      <td>Owner <code>EMP-0002</code> &rarr; <code>200</code>; <code>HR</code> &rarr; <code>200</code>; another employee <code>EMP-0013</code> requesting <code>EMP-0002</code> payslip &rarr; <code>403 FORBIDDEN</code>.</td>
+      <td class="center"><span class="badge-done">PASS</span></td>
+    </tr>
+  </table>
+  <pre>$ docker compose exec -T api pytest tests/test_security.py -v
+tests/test_security.py::test_passwords_are_bcrypt_hashed_and_login_returns_30_min_jwt PASSED            [ 33%]
+tests/test_security.py::test_no_token_401_and_wrong_role_403_across_seven_routes PASSED                 [ 66%]
+tests/test_security.py::test_deactivated_user_holding_valid_token_is_immediately_refused_401 PASSED     [100%]
+============================================== 3 passed in 1.15s ==============================================</pre>
+</div>
+
+<!-- EVIDENCE 7 -->
+<div class="evidence-box">
+  <h3>Evidence 7 — Before and After Tax for One Employee (Task 14: Configurable Tax Slabs)</h3>
+  <p>
+    <b>Scenario &amp; Source:</b> Verified in <code>tests/test_tax_rules.py::test_changing_slab_changes_rerun_tax_leaves_past_months_alone_and_restores</code> and recorded in <code>reports/evidence/tax_change_before_after.txt</code>. Employee <b><code>EMP-0002</code> (Jatin Jayaraman, Dept <code>D08</code>)</b> in period <b><code>2026-09</code></b> (<code>FY2026-27</code>, New Regime) has fixed monthly gross pay of <code>₹1,59,050.00</code> (annualized <code>₹19,08,600.00</code>; less standard deduction <code>₹75,000.00</code> = taxable income <code>₹18,33,600.00</code>).
+  </p>
+  <p>
+    <b>Rule Change Tested:</b> An <code>ADMIN</code> updates slab <b><code>TS-011</code></b> (<code>FY2026-27</code> income bracket <code>₹12,00,000.00</code> to <code>₹16,00,000.00</code>) via <code>PATCH /api/v1/tax/slabs/TS-011</code> from <b><code>15.00%</code> to <code>18.00%</code></b>, reruns the payroll calculation for <code>EMP-0002</code> in <code>2026-09</code>, verifies that the <code>444</code> already-saved rows in <code>payroll_items</code> for <code>PR-2026-09</code> are untouched, and then restores <code>TS-011</code> back to <b><code>15.00%</code></b>.
+  </p>
+  <table>
+    <tr>
+      <th style="width:14%">Stage</th>
+      <th style="width:7%" class="right"><code>TS-011</code></th>
+      <th style="width:11%" class="right">Annual Pay</th>
+      <th style="width:9%" class="right">Std Ded</th>
+      <th style="width:11%" class="right">Taxable Inc.</th>
+      <th style="width:10%" class="right">Slab Tax</th>
+      <th style="width:8%" class="right">4% Cess</th>
+      <th style="width:10%" class="right">Annual Tax</th>
+      <th style="width:10%" class="right">Monthly TDS</th>
+      <th style="width:10%" class="right">Monthly Net</th>
+    </tr>
+    <tr>
+      <td><b>1. BEFORE</b></td>
+      <td class="right"><code>15.00%</code></td>
+      <td class="right">19,08,600.00</td>
+      <td class="right">75,000.00</td>
+      <td class="right">18,33,600.00</td>
+      <td class="right">1,66,720.00</td>
+      <td class="right">6,668.80</td>
+      <td class="right">1,73,388.80</td>
+      <td class="right"><b>14,449.07</b></td>
+      <td class="right"><b>1,42,600.93</b></td>
+    </tr>
+    <tr style="background:#fffbeb;">
+      <td><b>2. AFTER EDIT</b></td>
+      <td class="right"><b><code>18.00%</code></b></td>
+      <td class="right">19,08,600.00</td>
+      <td class="right">75,000.00</td>
+      <td class="right">18,33,600.00</td>
+      <td class="right">1,78,720.00</td>
+      <td class="right">7,148.80</td>
+      <td class="right">1,85,868.80</td>
+      <td class="right"><b>15,489.07</b></td>
+      <td class="right"><b>1,41,560.93</b></td>
+    </tr>
+    <tr>
+      <td><b>3. RESTORED</b></td>
+      <td class="right"><code>15.00%</code></td>
+      <td class="right">19,08,600.00</td>
+      <td class="right">75,000.00</td>
+      <td class="right">18,33,600.00</td>
+      <td class="right">1,66,720.00</td>
+      <td class="right">6,668.80</td>
+      <td class="right">1,73,388.80</td>
+      <td class="right"><b>14,449.07</b></td>
+      <td class="right"><b>1,42,600.93</b></td>
+    </tr>
+  </table>
+  <p>
+    <b>Mathematical Proof of the <code>+₹1,040.00</code> Monthly Change:</b> Increasing the <code>₹12L–₹16L</code> bracket width (<code>₹4,00,000.00</code>) by <code>+3.00%</code> adds <code>₹12,000.00</code> to annual slab tax, plus <code>4%</code> health &amp; education cess (<code>₹480.00</code>) = <code>+₹12,480.00 / year</code>, or exactly <b><code>+₹1,040.00 / month</code></b> (<code>14,449.07 &rarr; 15,489.07</code>). Historical persisted rows in <code>payroll_items</code> remained completely unchanged (<code>444 rows; unchanged by the edit: True</code>).
+  </p>
+</div>
+
+<!-- EVIDENCE 8 -->
+<div class="evidence-box">
+  <h3>Evidence 8 — One Statutory Report: September 2026 PF, ESI &amp; TDS (Task 14)</h3>
+  <p>
+    <b>Source &amp; Persistence Verification:</b> Generated by <code>pf_report()</code>, <code>esi_report()</code>, and <code>tds_report()</code> in <code>app/services/tax_rules.py</code> (endpoints <code>GET /api/v1/tax/reports/{pf,esi,tds}?month=2026-09</code>) and saved in <code>reports/evidence/statutory_report_2026-09.txt</code>. All three reports read directly from <b>persisted database rows</b> (<code>source = "saved payroll_items"</code>) for run <code>PR-2026-09</code> and reconcile with <code>₹0.00</code> variance against both <code>payroll_items</code> sums and General Ledger liability accounts <code>2110</code>, <code>2120</code>, and <code>2130</code> in <code>JE-002516</code>.
+  </p>
+  <table>
+    <tr>
+      <th style="width:12%">Report (<code>2026-09</code>)</th>
+      <th style="width:13%">Data Source</th>
+      <th style="width:6%" class="right">Staff</th>
+      <th style="width:13%" class="right">Base / Gross (₹)</th>
+      <th style="width:11%" class="right">Emp Share (₹)</th>
+      <th style="width:10%" class="right">Er Share (₹)</th>
+      <th style="width:11%" class="right">Report Total (₹)</th>
+      <th style="width:11%" class="right">Items Sum (₹)</th>
+      <th style="width:13%" class="right">Ledger Credit (₹)</th>
+    </tr>
+    <tr>
+      <td><b>PF Report</b></td>
+      <td><code>saved payroll_items</code></td>
+      <td class="right">422</td>
+      <td class="right">1,87,21,706.83</td>
+      <td class="right">7,28,355.29</td>
+      <td class="right">7,28,355.29</td>
+      <td class="right"><b>14,56,710.58</b></td>
+      <td class="right">14,56,710.58</td>
+      <td class="right"><code>2110</code>: 14,56,710.58</td>
+    </tr>
+    <tr>
+      <td><b>ESI Report</b></td>
+      <td><code>saved payroll_items</code></td>
+      <td class="right">4</td>
+      <td class="right">80,201.50</td>
+      <td class="right">601.51</td>
+      <td class="right">2,606.55</td>
+      <td class="right"><b>3,208.06</b></td>
+      <td class="right">3,208.06</td>
+      <td class="right"><code>2120</code>: 3,208.06</td>
+    </tr>
+    <tr>
+      <td><b>TDS Report</b></td>
+      <td><code>saved payroll_items</code></td>
+      <td class="right">174</td>
+      <td class="right">3,83,58,533.16</td>
+      <td class="right">58,82,724.93</td>
+      <td class="right">0.00</td>
+      <td class="right"><b>58,82,724.93</b></td>
+      <td class="right">58,82,724.93</td>
+      <td class="right"><code>2130</code>: 58,82,724.93</td>
+    </tr>
+  </table>
+  <pre># Sample rows from reports/evidence/statutory_report_2026-09.txt (source=saved payroll_items):
+PF  run=PR-2026-09  source=saved payroll_items  employees=422  totals={"basic_earned": "18721706.83", "employee_pf": "728355.29", "employer_pf": "728355.29", "total_pf": "1456710.58"}
+    reconciliation: {"report_total": "1456710.58", "payroll_items_sum": "1456710.58", "matches_payroll": true, "ledger_account": "2110", "ledger_credit": "1456710.58", "matches_ledger": true}
+ESI run=PR-2026-09  source=saved payroll_items  employees=4    totals={"gross_pay": "80201.50", "employee_esi": "601.51", "employer_esi": "2606.55", "total_esi": "3208.06"}
+    reconciliation: {"report_total": "3208.06", "payroll_items_sum": "3208.06", "matches_payroll": true, "ledger_account": "2120", "ledger_credit": "3208.06", "matches_ledger": true}
+TDS run=PR-2026-09  source=saved payroll_items  employees=174  totals={"gross_pay": "38358533.16", "variable_pay": "4217356.90", "tds": "5882724.93"}
+    reconciliation: {"report_total": "5882724.93", "payroll_items_sum": "5882724.93", "matches_payroll": true, "ledger_account": "2130", "ledger_credit": "5882724.93", "matches_ledger": true}</pre>
+</div>
+
+<!-- EVIDENCE 9 -->
+<div class="evidence-box">
+  <h3>Evidence 9 — Official Summary Output Next to Our Own Totals (Task 15)</h3>
+  <p>
+    <b>Comparison Method:</b> We executed <code>python verify_ledgerforge.py summary --data exports/</code> to obtain the official headline figures and compared every metric side-by-side against our own financial report engine outputs (<code>GET /api/v1/ledger/reports/trial-balance</code>, <code>/profit-and-loss</code>, and <code>/balance-sheet</code>) and direct PostgreSQL aggregations over <code>journal_lines</code>. Group accounts (<code>1000, 2000, 2100H, 3000, 4000, 5000, 5100</code>) are excluded from summation so no account is ever double-counted.
+  </p>
+  <table>
+    <tr>
+      <th style="width:42%">Financial Headline Metric (<code>2025-04-01</code> to <code>2026-09-30</code>)</th>
+      <th class="right" style="width:20%">Official <code>summary</code> Output (₹)</th>
+      <th class="right" style="width:20%">Our Report Engine Total (₹)</th>
+      <th class="right" style="width:9%">Diff (₹)</th>
+      <th class="center" style="width:9%">Status</th>
+    </tr>
+    <tr>
+      <td><b>Journal Lines — Period Total Debit</b> (<code>6,784</code> lines)</td>
+      <td class="right">5,29,81,04,813.57</td>
+      <td class="right">5,29,81,04,813.57</td>
+      <td class="right">0.00</td>
+      <td class="center"><span class="badge-done">MATCH</span></td>
+    </tr>
+    <tr>
+      <td><b>Journal Lines — Period Total Credit</b> (<code>6,784</code> lines)</td>
+      <td class="right">5,29,81,04,813.57</td>
+      <td class="right">5,29,81,04,813.57</td>
+      <td class="right">0.00</td>
+      <td class="center"><span class="badge-done">MATCH</span></td>
+    </tr>
+    <tr>
+      <td><b>Trial Balance — Closing Debit Total</b> (38 closing accounts)</td>
+      <td class="right">1,51,83,09,423.07</td>
+      <td class="right">1,51,83,09,423.07</td>
+      <td class="right">0.00</td>
+      <td class="center"><span class="badge-done">MATCH</span></td>
+    </tr>
+    <tr>
+      <td><b>Trial Balance — Closing Credit Total</b> (38 closing accounts)</td>
+      <td class="right">1,51,83,09,423.07</td>
+      <td class="right">1,51,83,09,423.07</td>
+      <td class="right">0.00</td>
+      <td class="center"><span class="badge-done">MATCH</span></td>
+    </tr>
+    <tr>
+      <td><b>Profit &amp; Loss — Total Revenue</b> (Detail accounts <code>4001–4900</code>)</td>
+      <td class="right">1,26,09,30,052.00</td>
+      <td class="right">1,26,09,30,052.00</td>
+      <td class="right">0.00</td>
+      <td class="center"><span class="badge-done">MATCH</span></td>
+    </tr>
+    <tr>
+      <td><b>Profit &amp; Loss — Total Expenses</b> (Detail accounts <code>5001–5301</code>)</td>
+      <td class="right">1,03,62,46,464.42</td>
+      <td class="right">1,03,62,46,464.42</td>
+      <td class="right">0.00</td>
+      <td class="center"><span class="badge-done">MATCH</span></td>
+    </tr>
+    <tr>
+      <td><b>Profit &amp; Loss — Net Profit</b> (<code>Revenue - Expenses</code>, Margin <code>17.82%</code>)</td>
+      <td class="right"><b>22,46,83,587.58</b></td>
+      <td class="right"><b>22,46,83,587.58</b></td>
+      <td class="right">0.00</td>
+      <td class="center"><span class="badge-done">MATCH</span></td>
+    </tr>
+    <tr>
+      <td><b>Balance Sheet — Total Assets</b> (<code>1001–1500</code> less contra <code>1590</code>)</td>
+      <td class="right"><b>46,37,62,958.65</b></td>
+      <td class="right"><b>46,37,62,958.65</b></td>
+      <td class="right">0.00</td>
+      <td class="center"><span class="badge-done">MATCH</span></td>
+    </tr>
+    <tr>
+      <td><b>Balance Sheet — Total Liabilities</b> (<code>2001–2300</code>)</td>
+      <td class="right">7,74,99,607.07</td>
+      <td class="right">7,74,99,607.07</td>
+      <td class="right">0.00</td>
+      <td class="center"><span class="badge-done">MATCH</span></td>
+    </tr>
+    <tr>
+      <td><b>Balance Sheet — Share Capital &amp; Retained Earnings</b> (<code>3001 + 3100</code>)</td>
+      <td class="right">16,15,79,764.00</td>
+      <td class="right">16,15,79,764.00</td>
+      <td class="right">0.00</td>
+      <td class="center"><span class="badge-done">MATCH</span></td>
+    </tr>
+    <tr style="background:#eff6ff; font-weight:700;">
+      <td><b>Accounting Equation: Liabilities + Equity + Current Profit</b></td>
+      <td class="right">46,37,62,958.65</td>
+      <td class="right">46,37,62,958.65</td>
+      <td class="right">0.00</td>
+      <td class="center"><span class="badge-done">MATCH</span></td>
+    </tr>
+  </table>
+  <pre>$ docker compose exec -T api python verify_ledgerforge.py summary --data exports/
+LEDGERFORGE FINANCIAL SUMMARY (from exports)
+  Journal entries / lines     : 2,524 / 6,784
+  Total debit  = Total credit : 5,298,104,813.57 = 5,298,104,813.57
+  Trial balance (closing)     : Dr 1,518,309,423.07 = Cr 1,518,309,423.07
+  Revenue (4000s)             : 1,260,930,052.00
+  Expenses (5000s)            : 1,036,246,464.42
+  Net profit                  :   224,683,587.58
+  Assets                      :   463,762,958.65
+  Liabilities                 :    77,499,607.07
+  Equity (3001+3100)          :   161,579,764.00
+  Liabilities + Equity + Profit:  463,762,958.65  (diff = 0.00)</pre>
+</div>
+
+<!-- EVIDENCE 10 -->
+<div class="evidence-box page-break">
+  <h3>Evidence 10 — Visual Screenshots of the Three Financial Reports (Task 15)</h3>
+  <p>
+    Below are the three rendered visual report views generated directly from the live FastAPI / PostgreSQL report endpoints (<code>GET /api/v1/ledger/reports/trial-balance</code>, <code>GET /api/v1/ledger/reports/profit-and-loss</code>, and <code>GET /api/v1/ledger/reports/balance-sheet</code>) for the 18-month period <code>2025-04-01</code> to <code>2026-09-30</code>.
+  </p>
+
+  <div class="screenshot-card">
+    <img src="evidence/trial_balance_report.png" alt="Trial Balance Report Screenshot">
+    <div class="screenshot-caption">
+      Screenshot 10.1 — Trial Balance Report (<code>GET /api/v1/ledger/reports/trial-balance?from=2025-04-01&amp;to=2026-09-30</code>): Period Dr/Cr = <code>₹5,29,81,04,813.57</code>, Closing Dr/Cr = <code>₹1,51,83,09,423.07</code>, Mismatches = <code>0</code>.
+    </div>
+  </div>
+</div>
+
+<div class="evidence-box page-break">
+  <h3>Evidence 10 (Continued) — Profit &amp; Loss Statement and Balance Sheet Screenshots</h3>
+
+  <div class="screenshot-card">
+    <img src="evidence/profit_and_loss_report.png" alt="Profit and Loss Statement Screenshot">
+    <div class="screenshot-caption">
+      Screenshot 10.2 — Profit &amp; Loss Statement (<code>GET /api/v1/ledger/reports/profit-and-loss?from=2025-04-01&amp;to=2026-09-30</code>): Total Revenue = <code>₹1,26,09,30,052.00</code>, Total Expenses = <code>₹1,03,62,46,464.42</code>, Net Profit = <code>₹22,46,83,587.58</code> (17.82% margin).
+    </div>
+  </div>
+</div>
+
+<div class="evidence-box page-break">
+  <h3>Evidence 10 (Continued) — Balance Sheet Screenshot</h3>
+
+  <div class="screenshot-card">
+    <img src="evidence/balance_sheet_report.png" alt="Balance Sheet Report Screenshot">
+    <div class="screenshot-caption">
+      Screenshot 10.3 — Balance Sheet (<code>GET /api/v1/ledger/reports/balance-sheet?as_of=2026-09-30</code>): Total Assets = <code>₹46,37,62,958.65</code> = Liabilities (<code>₹7,74,99,607.07</code>) + Equity (<code>₹16,15,79,764.00</code>) + Current Profit (<code>₹22,46,83,587.58</code>), Diff = <code>₹0.00</code>.
+    </div>
+  </div>
+</div>
+
+<!-- 4. PROOF IT WORKS -->
+<div class="page-break"></div>
+<h2>3. Proof It Works — Complete Verification &amp; Test Suite Output</h2>
+<p>
+  Every verification command and automated test suite was executed against the live PostgreSQL 16 Docker container (<code>alembic_version = 0007</code>) and exported CSVs. All <b>142 pytest tests</b> and all standalone verifiers pass with exit code <code>0</code>:
+</p>
+<pre>$ docker compose exec -T api python verify_ledgerforge.py
+PASS  COUNTS     all tables match the sheets (28/28 tables verified: tax_slabs=14, tax_parameters=3, statutory_rates=11, payroll_items=7340)
+PASS  ORG LINKS  0 broken or self manager links  |  PASS  DATES  0 rows with end before start
+PASS  PAY        0 employees without pay, 0 overlaps, 0 gaps  |  PASS  MONEY  0 negative amounts, 0 wrong pct_change
+
+$ docker compose exec -T api python verify_ledgerforge.py payroll reports/evidence/payroll_check.csv
+PASS  PAYROLL ROWS   7340/7340 rows match within 0.01 (100.00%)  |  PASS  RUN TOTALS   18/18 runs match within 1.00
+
+$ docker compose exec -T api python verify_ledgerforge.py checks --data exports/
+PASS  CHECK 1 (LEDGER TRIAL BALANCE)  entries=2524, lines=6784, total_debit=5,298,104,813.57, total_credit=5,298,104,813.57, unbalanced=0
+PASS  CHECK 2 (PAYROLL -> LEDGER)     18/18 payroll runs reconcile with PAYROLL_RUN journal entries (diff=0.00)
+PASS  CHECK 3 (RECEIVABLES -> 1100)   ledger_1100=139,394,278.00, open_invoices_due=139,394,278.00 (62 open), diff=0.00
+PASS  CHECK 4 (PAYABLES -> 2001)      ledger_2001=11,646,021.20, unpaid_expenses=11,646,021.20 (23 unpaid), diff=0.00
+
+$ docker compose exec -T api python verify_ledgerforge.py trial-balance exports/trial_balance.csv --data exports/
+PASS  TRIAL BALANCE   accounts=38, mismatches=0, closing_debit=1,518,309,423.07, closing_credit=1,518,309,423.07
+
+$ docker compose exec -T api pytest -q
+142 passed in 51.84s</pre>
+
+<!-- 5. WHAT I LEARNED -->
+<h2>4. What I Learned</h2>
+<p>
+  In Phase 3, I learned how to connect operational sub-ledgers (vendor expenses and monthly payroll runs) to a double-entry General Ledger using single-transaction atomic postings, idempotent guards, and control-account reconciliations (<code>2001</code> Accounts Payable and <code>2100–2140</code> Payroll Liabilities). I also learned how to secure a financial API with bcrypt password hashing, short-lived JWT access tokens, single-use refresh token rotation, role-based access control (<code>ADMIN</code>, <code>HR</code>, <code>EMPLOYEE</code>), and immediate revocation for deactivated staff. Finally, I learned why tax slabs and statutory rates must live in dated database tables rather than hard-coded constants so budget changes never alter historical payroll runs, and how hierarchical tree rollups generate Trial Balance, Profit &amp; Loss, and Balance Sheet reports without double-counting parent group accounts.
+</p>
+
+<!-- 6. PROBLEMS FACED AND SOLUTIONS -->
+<h2>5. Problems Faced and Solutions</h2>
+<table>
+  <tr>
+    <th style="width:28%">Problem / Bug Encountered</th>
+    <th style="width:72%">Root Cause &amp; Engineering Solution Implemented</th>
+  </tr>
+  <tr>
+    <td><b>1. Tax Tables Empty in Live DB &amp; Fallback Masking</b></td>
+    <td>
+      <b>Cause:</b> Migration <code>0006_tax_rules.py</code> created <code>tax_slabs</code>, <code>tax_parameters</code>, and <code>statutory_rates</code> without seeding rows, and <code>load_tax_rules()</code> fell back to in-memory <code>DEFAULT_RULES</code>.<br>
+      <b>Solution:</b> Added idempotent CSV population in migration <code>0007_populate_tax_rules_and_payroll_items.py</code> (and <code>0006</code>) loading all <code>14</code> slabs, <code>3</code> parameters, and <code>11</code> statutory rates, and updated <code>load_tax_rules()</code> to raise a <code>RuntimeError</code> if any tax table is empty.
+    </td>
+  </tr>
+  <tr>
+    <td><b>2. Statutory Reports Using Fallback Instead of Saved Items</b></td>
+    <td>
+      <b>Cause:</b> Historical payroll runs were seeded in <code>payroll_runs</code> while <code>payroll_items</code> had 0 rows, causing PF, ESI, and TDS reports to recalculate on the fly.<br>
+      <b>Solution:</b> Populated all <code>7,340</code> historical <code>payroll_items</code> rows across all 18 runs in migration <code>0007</code> and <code>scripts/seed.py</code>, ensuring September 2026 PF (<code>₹14,56,710.58</code>), ESI (<code>₹3,208.06</code>), and TDS (<code>₹58,82,724.93</code>) reports read from <code>source="saved payroll_items"</code>.
+    </td>
+  </tr>
+  <tr>
+    <td><b>3. Duplicate Vendor Bills &amp; Expense Double-Counting</b></td>
+    <td>
+      <b>Cause:</b> Submitting the same bill twice or posting expense accounts on both approval and payment would inflate operating expenses.<br>
+      <b>Solution:</b> Built <code>find_duplicate_bills()</code> to block exact (<code>same_bill_reference</code>) and fuzzy (<code>same_amount_within_7_days</code>) duplicates with HTTP <code>422</code>, enforced <code>submitted_by != approved_by</code>, posted expenses only on approval (<code>Dr 51xx, Dr 1200 / Cr 2001</code>), and restricted payment to clearing <code>2001</code> (<code>Dr 2001 / Cr 1001</code>).
+    </td>
+  </tr>
+  <tr>
+    <td><b>4. Report Group Double-Counting &amp; Contra-Assets</b></td>
+    <td>
+      <b>Cause:</b> Summing both parent group headers (<code>1000..5000</code>) and detail accounts doubles every total, while Account <code>1590</code> (Accumulated Depreciation) has a credit normal balance inside Assets.<br>
+      <b>Solution:</b> Implemented <code>_rollup()</code> in <code>app/services/financial_reports.py</code> so section totals sum only detail accounts (<code>is_group == False</code>) with signed balances (<code>-₹1,83,00,000.00</code> for <code>1590</code>), reconciling <code>Assets = Liabilities + Equity + Profit = ₹46,37,62,958.65</code> (diff <code>₹0.00</code>).
+    </td>
+  </tr>
+  <tr>
+    <td><b>5. Deactivated User Revocation &amp; CLI <code>--help</code> Bug</b></td>
+    <td>
+      <b>Cause:</b> Stateless JWTs stay valid until expiry after user deactivation, and <code>python verify_ledgerforge.py --help</code> ran DB checks.<br>
+      <b>Solution:</b> Checked <code>user.is_active</code> and <code>employee.employment_status != 'EXITED'</code> in <code>get_current_user()</code> on every request (immediate <code>401</code>), and added <code>argparse</code> to <code>scripts/verify_data.py</code> so <code>--help</code> prints usage and exits <code>0</code>.
+    </td>
+  </tr>
+</table>
+
+<!-- 7. NEXT PHASE PLAN -->
+<h2>6. Next Phase Plan (Phase 4 — Testing, Packaging &amp; Release)</h2>
+<ul>
+  <li><b>End-to-End Integration &amp; Property-Based Testing:</b> Expand automated test coverage with Hypothesis property-based tests for tax brackets, marginal relief boundaries, payroll proration edge cases, and multi-period ledger rollups.</li>
+  <li><b>Production Packaging &amp; CI/CD Pipeline:</b> Harden Docker multi-stage images, add automated GitHub Actions workflows for linting, Alembic migration smoke tests, and full <code>verify_ledgerforge.py</code> regression gates on every pull request.</li>
+  <li><b>Final Release Tagging &amp; Handover Documentation:</b> Complete operational runbooks, API Postman/OpenAPI collections, performance benchmarks, and tag the final production release after mentor review.</li>
+</ul>
+
+<!-- 8. FINAL DECLARATION -->
+<div class="sign-box">
+  <p>
+    I hereby declare that all 10 required evidence items, financial reconciliations, and test outputs in this <b>Phase 3 Completion Report (Tasks 11–15)</b> are generated from the actual <b>LedgerForge</b> codebase and live PostgreSQL database without fabricated figures.
+  </p>
+  <table style="margin:3px 0 0 0; border:none;">
+    <tr>
+      <td style="border:none; padding:2px 0; width:26%;"><b>Submitted by:</b> Santu Nandi</td>
+      <td style="border:none; padding:2px 0; width:34%;"><b>Track:</b> Python Developer / Backend Development</td>
+      <td style="border:none; padding:2px 0; width:20%;"><b>Commit:</b> <code>1e1754a</code> (<code>main</code>)</td>
+      <td style="border:none; padding:2px 0; width:20%;" class="right"><b>Status:</b> <span class="badge-done">PHASE 3 COMPLETED</span></td>
+    </tr>
+  </table>
+</div>
+
+</body>
+</html>

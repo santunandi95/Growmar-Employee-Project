@@ -19,7 +19,7 @@ def upgrade() -> None:
     for t in ("tax_slabs", "tax_parameters", "statutory_rates"):
         op.execute(f"DROP TABLE IF EXISTS {t} CASCADE")
 
-    op.create_table(
+    tax_slabs = op.create_table(
         "tax_slabs",
         sa.Column("slab_id", sa.String(20), primary_key=True),
         sa.Column("regime", sa.String(10), nullable=False, server_default="NEW"),
@@ -34,7 +34,7 @@ def upgrade() -> None:
     )
     op.create_index("ix_tax_slabs_effective", "tax_slabs", ["regime", "effective_from"])
 
-    op.create_table(
+    tax_parameters = op.create_table(
         "tax_parameters",
         sa.Column("parameter", sa.String(60), primary_key=True),
         sa.Column("effective_from", sa.Date, primary_key=True, server_default=sa.text("'2025-04-01'")),
@@ -42,7 +42,7 @@ def upgrade() -> None:
         sa.Column("note", sa.Text),
     )
 
-    op.create_table(
+    statutory_rates = op.create_table(
         "statutory_rates",
         sa.Column("parameter", sa.String(60), primary_key=True),
         sa.Column("effective_from", sa.Date, primary_key=True),
@@ -63,6 +63,17 @@ def upgrade() -> None:
         sa.Column("new_value", sa.String(40)),
         sa.Column("reason", sa.Text),
     )
+
+    from scripts.common import convert, load_sheet
+
+    for name, table in (
+        ("tax_slabs", tax_slabs),
+        ("tax_parameters", tax_parameters),
+        ("statutory_rates", statutory_rates),
+    ):
+        rows = convert(load_sheet(name), table)
+        if rows:
+            op.bulk_insert(table, rows)
 
 
 def downgrade() -> None:

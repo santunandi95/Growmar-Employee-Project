@@ -12,6 +12,7 @@ TABLES = [
     "salary_structures",
     "attendance",
     "payroll_runs",
+    "payroll_items",
     "chart_of_accounts",
     "journal_entries",
     "journal_lines",
@@ -21,6 +22,9 @@ TABLES = [
     "invoice_payments",
     "vendors",
     "expenses",
+    "tax_slabs",
+    "tax_parameters",
+    "statutory_rates",
 ]
 
 

@@ -30,4 +30,5 @@ Row counts after `python -m scripts.seed --reset`.
 | tax_slabs | 14 | 14 | yes |
 | tax_parameters | 3 | 3 | yes |
 | statutory_rates | 11 | 11 | yes |
+| payroll_items | 7,340 | 7,340 | yes |
 | performance_reviews | 1,740 | 1,740 | yes |

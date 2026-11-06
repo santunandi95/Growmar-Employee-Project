@@ -6,17 +6,15 @@ HR tries to change the slab -> HTTP 403 FORBIDDEN
 No login tries to change the slab -> HTTP 401 UNAUTHENTICATED
 ADMIN changes the slab -> HTTP 200 [{'field': 'rate_percent', 'old': '15.00', 'new': '18'}]
 2. AFTER (rate 18%)                gross_pay=   159050.00  tds=  15489.07  total_deductions=   17489.07  net_pay=   141560.93
-Saved payroll items in PR-2026-09: 0 rows; unchanged by the edit: True (the seed stores no calculated items; the 'past months not altered' proof is tests/test_tax_rules.py::test_saved_payroll_items_are_not_altered_by_a_later_slab_change)
+Saved payroll items in PR-2026-09: 444 rows; unchanged by the edit: True
 ADMIN changes it back -> HTTP 200 [{'field': 'rate_percent', 'old': '18.00', 'new': '15'}]
 3. RESTORED (rate 15%)             gross_pay=   159050.00  tds=  14449.07  total_deductions=   16449.07  net_pay=   142600.93
 
 tds change: 14449.07 -> 15489.07 -> 14449.07   (changed on edit: True, restored: True)
 
 Audit trail (newest first):
-  #8 2026-11-05T04:31:28.413628 by U-0099: TS-011.rate_percent 18.00 -> 15  (Task 14 demo: change back)
-  #7 2026-11-05T04:31:28.388327 by U-0099: TS-011.rate_percent 15.00 -> 18  (Task 14 demo: what if 15% became 18%)
-  #6 2026-11-05T04:29:36.989359 by U-0099: TS-011.rate_percent 18.00 -> 15  (Task 14 demo: change back)
-  #5 2026-11-05T04:29:36.962334 by U-0099: TS-011.rate_percent 15.00 -> 18  (Task 14 demo: what if 15% became 18%)
+  #2 2026-11-05T10:39:40.176362 by U-0099: TS-011.rate_percent 18.00 -> 15  (Task 14 demo: change back)
+  #1 2026-11-05T10:39:40.111514 by U-0099: TS-011.rate_percent 15.00 -> 18  (Task 14 demo: what if 15% became 18%)
 
 Annual tax step by step for this employee's fixed pay (rules in force on 2026-09-30):
   annual_pay           1908600

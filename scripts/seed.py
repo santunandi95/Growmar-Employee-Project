@@ -181,7 +181,7 @@ def seed_core(conn, with_extra: bool) -> None:
             rows = convert(df, table)
             bulk_insert(conn, table, rows)
             log(f"{sheet}: {len(rows)} rows")
-            # Seed adjustments from tests/fixtures/payroll_items.csv
+            # Seed adjustments and persisted payroll_items from tests/fixtures/payroll_items.csv
             fixt = ROOT / "tests" / "fixtures" / "payroll_items.csv"
             if not fixt.exists():
                 fixt = ROOT / "data" / "seed" / "csv" / "payroll_items.csv"
@@ -200,6 +200,16 @@ def seed_core(conn, with_extra: bool) -> None:
                 adj_table = PayrollAdjustment.__table__
                 bulk_insert(conn, adj_table, convert(pd.DataFrame(adj_rows), adj_table))
                 log(f"payroll_adjustments: {len(adj_rows)} rows")
+                pi_clean = pi_df.copy()
+                for col in ("period_start", "period_end"):
+                    pi_clean[col] = pd.to_datetime(pi_clean[col])
+                for col in ("department_id", "role_id", "variable_pay_type", "calculation_note"):
+                    if col in pi_clean.columns:
+                        pi_clean[col] = pi_clean[col].where(pi_clean[col].notna(), None)
+                pi_table = PayrollItem.__table__
+                pi_rows = convert(pi_clean, pi_table)
+                bulk_insert(conn, pi_table, pi_rows)
+                log(f"payroll_items: {len(pi_rows)} rows")
             continue
         else:
             rows = convert(df, table)
@@ -217,7 +227,7 @@ def seed_raw(conn, tables: dict) -> None:
 def row_count_table(conn, with_extra: bool) -> str:
     lines = ["| table | sheet rows | database rows | match |", "|---|---:|---:|:---:|"]
     all_ok = True
-    for sheet in [s for s, _ in CORE] + RAW:
+    for sheet in [s for s, _ in CORE] + ["payroll_items"] + RAW:
         expected = len(load_sheet(sheet))
         if sheet == "employees" and with_extra:
             expected += 50
