@@ -1,0 +1,17 @@
+TASK 8: 3 PAYSLIP PDFs vs OFFICIAL payroll_items.csv (PR-2026-09)
+==============================================================================
+EMP-0002 (Jatin Jayaraman): Engine/PDF Gross=1,59,050.00 (CSV=1,59,050.00) | Ded=16,449.07 (CSV=16,449.07) | Net=1,42,600.93 (CSV=1,42,600.93) -> MATCH
+EMP-0013 (Mohan Annamalai): Engine/PDF Gross=1,41,568.60 (CSV=1,41,568.60) | Ded=2,000.00 (CSV=2,000.00) | Net=1,39,568.60 (CSV=1,39,568.60) -> MATCH
+EMP-0092 (Keerthi Karthikeyan): Engine/PDF Gross=79,587.85 (CSV=79,587.85) | Ded=2,000.00 (CSV=2,000.00) | Net=77,587.85 (CSV=77,587.85) -> MATCH
+
+TASK 10: RECEIVABLES RECONCILIATION (CHECK 3) & TOP OPEN CLIENTS
+==============================================================================
+As of Date          : 2026-09-30
+Ledger Account 1100 : INR 13,93,94,278.00 (139394278.00)
+Open Invoices Due   : INR 13,93,94,278.00 (139394278.00)
+Difference          : INR 0.00 (ok=True)
+
+Sample 3 Clients from Receivables List:
+  - CL-002 (BlueRiver Logistics Ltd): open_invoices=6, total_due=INR 1,76,71,562.00, overdue_due=INR 0.00
+  - CL-016 (Triveni Steel Industries): open_invoices=4, total_due=INR 1,44,64,440.00, overdue_due=INR 16,47,280.00
+  - CL-008 (Coromandel Auto Components): open_invoices=5, total_due=INR 1,42,11,212.00, overdue_due=INR 0.00

@@ -1,0 +1,5 @@
+﻿PASS  COUNTS     all tables match the sheets
+PASS  ORG LINKS  0 broken or self manager links
+PASS  DATES      0 rows with end before start
+PASS  PAY        0 employees without pay, 0 overlaps, 0 gaps
+PASS  MONEY      0 negative amounts, 0 wrong pct_change

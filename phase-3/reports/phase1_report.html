@@ -1,0 +1,91 @@
+﻿<!doctype html>
+<html><head><meta charset="utf-8"><title>Python SANTU NANDI Phase 1 Report</title>
+<style>
+@page { size: A4; margin: 12mm 14mm; }
+body { font-family: Segoe UI, Arial, sans-serif; font-size: 10pt; color: #1b1b1b; line-height: 1.35; }
+h1 { font-size: 17pt; margin: 0 0 4px; color: #0b3d91; }
+h2 { font-size: 12pt; margin: 12px 0 4px; color: #0b3d91; border-bottom: 1px solid #cfd8e8; padding-bottom: 2px; }
+table { border-collapse: collapse; width: 100%; margin: 4px 0; }
+th, td { border: 1px solid #b9c4d8; padding: 3px 6px; vertical-align: top; font-size: 9pt; }
+th { background: #e8eefb; text-align: left; }
+.hdr td { border: none; padding: 1px 6px 1px 0; font-size: 10pt; }
+pre { background: #f4f6fa; border: 1px solid #d5dbe8; padding: 5px 8px; font-size: 8.5pt; margin: 4px 0; white-space: pre-wrap; }
+a { color: #0b57d0; }
+ul { margin: 3px 0 3px 18px; padding: 0; }
+.shots { display: flex; gap: 8px; align-items: flex-start; }
+.shots figure { margin: 0; flex: 1; }
+.shots img { width: 100%; border: 1px solid #b9c4d8; }
+figcaption { font-size: 8pt; color: #555; text-align: center; }
+.pb { page-break-before: always; }
+.ok { color: #0a7a2f; font-weight: 600; }
+</style></head><body>
+
+<h1>LedgerForge â€“ Phase 1 Report (Foundation)</h1>
+<table class="hdr">
+<tr><td><b>Name</b></td><td>Santu Nandi</td><td><b>Track</b></td><td>Python â€“ LedgerForge (Aura Workforce by Growmar)</td></tr>
+<tr><td><b>Phase</b></td><td>Phase 1: Foundation (Days 1â€“5)</td><td><b>Git tag</b></td><td><code>phase-1</code> (earlier: <code>v0.0.1</code>, <code>handoff-day2</code>)</td></tr>
+<tr><td><b>Repository</b></td><td colspan="3"><a href="https://github.com/santunandi95/Growmar-Employee-Project">https://github.com/santunandi95/Growmar-Employee-Project</a></td></tr>
+</table>
+
+<h2>1. The 5 tasks</h2>
+<table>
+<tr><th style="width:26%">Task</th><th style="width:8%">Done?</th><th>Evidence</th></tr>
+<tr><td>1. Workspace &amp; first API (FastAPI, Docker Compose, tests, README â€œ10 stepsâ€)</td><td class="ok">Yes</td>
+<td>Screenshot 1 (<code>/docs</code>), <code>GET /departments</code> returns 11 (screenshot 2), <a href="https://github.com/santunandi95/Growmar-Employee-Project/blob/main/README.md">README</a>, <code>.env</code> not in Git</td></tr>
+<tr><td>2. Company model &amp; migrations (departments, roles, employees, assignments, self-link <code>manager_id</code>)</td><td class="ok">Yes</td>
+<td><a href="https://github.com/santunandi95/Growmar-Employee-Project/blob/main/migrations/versions/0001_initial_hr_schema.py">Migration 0001</a>, <a href="https://github.com/santunandi95/Growmar-Employee-Project/blob/main/docs/er-diagram.md">ER diagram (Mermaid)</a> + 3-line â€œempty columnsâ€ note; migration applied, rolled back and re-applied</td></tr>
+<tr><td>3. One-command safe loader (<code>python -m scripts.seed --reset</code>)</td><td class="ok">Yes</td>
+<td><a href="https://github.com/santunandi95/Growmar-Employee-Project/blob/main/docs/seed-report.md">Row-count table</a> (745 employees, 11 departments, 58 roles, all match); run twice = same counts; one transaction (rolls back on error); 5-check output below</td></tr>
+<tr><td>4. Employee &amp; team APIs (search, filter, pagination, soft delete)</td><td class="ok">Yes</td>
+<td><a href="https://github.com/santunandi95/Growmar-Employee-Project/blob/main/docs/api-contract.md">API contract</a>; 404 / 422 tests; list responses hide date of birth; <code>DELETE</code> sets <code>exit_date</code>; endpoints visible in screenshot 1</td></tr>
+<tr><td>5. Salary structures &amp; revisions (effective-dated pay, Decimal money)</td><td class="ok">Yes</td>
+<td>Migration 0002, <code>tests/test_salary.py</code> (31 Dec / 1 Jan boundary), revision history (screenshot 3)</td></tr>
+</table>
+<p>Pull requests: all work was committed directly to <code>main</code>; commits <code>4033e8c</code> (Tasks 1â€“4) and <code>598b99c</code> (update + Task 5).</p>
+
+<h2>2. Proof it works</h2>
+<b>pytest</b> (inside Docker, isolated test database):
+<pre>docker compose exec api pytest -q
+...........................................                              [100%]
+43 passed in 7.80s</pre>
+<b>Data checker</b> (<code>python -m scripts.verify_data</code>, run after seeding):
+<pre>PASS  COUNTS     all tables match the sheets
+PASS  ORG LINKS  0 broken or self manager links
+PASS  DATES      0 rows with end before start
+PASS  PAY        0 employees without pay, 0 overlaps, 0 gaps
+PASS  MONEY      0 negative amounts, 0 wrong pct_change</pre>
+<b>Pay on a date</b> (EMP-0002, real data): <code>2026-03-31</code> monthly fixed gross <b>144460.00</b>; <code>2026-04-01</code> (after the April raise) <b>159050.00</b>. Test with a raise on 1 Jan: 31 Dec = 50000.00, 1 Jan = 60000.00.
+
+<div class="shots">
+<figure><img src="evidence/docs.png" style="max-height:330px;object-fit:cover;object-position:top"><figcaption>Screenshot 1: /docs (all endpoints)</figcaption></figure>
+<figure><img src="evidence/departments.png" style="max-height:330px;object-fit:cover;object-position:top"><figcaption>Screenshot 2: GET /departments</figcaption></figure>
+<figure><img src="evidence/history.png" style="max-height:330px;object-fit:cover;object-position:top"><figcaption>Screenshot 3: salary revision history</figcaption></figure>
+</div>
+
+<h2>3. What I learned</h2>
+<ul>
+<li>A layered API (routes â†’ services â†’ models) keeps rules in one place, so they are easy to test.</li>
+<li>Migrations and a one-command loader let anyone rebuild the whole system in minutes.</li>
+<li>Pay must be stored with start and end dates and never overwritten, so any past month can be proven.</li>
+<li>Money must be <code>Decimal</code> with half-up rounding, and boundary dates (31 Dec / 1 Jan) need their own tests.</li>
+<li>Real data has surprises, so a loader that is all-or-nothing protects the database.</li>
+</ul>
+
+<h2>4. Problems I hit and how I solved them</h2>
+<table>
+<tr><th style="width:42%">Problem</th><th>Solution</th></tr>
+<tr><td>Every test returned 500 although <code>/docs</code> worked.</td><td><code>import app.models</code> in <code>conftest.py</code> replaced the name <code>app</code> (the FastAPI object) with the package. Fixed with <code>from app import models</code>.</td></tr>
+<tr><td>Seed row counts did not match: <code>performance_reviews</code> had 562 of 1,740 rows.</td><td>The first column repeats, so it is not a unique key. The table now uses a composite key (employee, year).</td></tr>
+<tr><td>Loader failed on <code>salary_structures</code> (check constraint).</td><td>One sheet row (EMP-0079) ends the day before it starts because a revision was replaced the same day. I allowed â€œend = start âˆ’ 1 dayâ€ and documented it. The failed run rolled back fully, which proved the all-or-nothing loader.</td></tr>
+<tr><td>My â€œno gapsâ€ check reported 8 false gaps.</td><td>Rows with the same start date were ordered randomly; adding a tie-break on <code>structure_id</code> fixed the check.</td></tr>
+<tr><td>Docker engine was not running when I needed evidence.</td><td>Started Docker Desktop and waited for the engine before running commands.</td></tr>
+</table>
+
+<h2>5. Plan for the next phase</h2>
+<ul>
+<li>Task 6â€“7: attendance and leave models, monthly unpaid-day counts (LOP) for payroll.</li>
+<li>Task 8â€“9: payroll engine tested against the answer key, then payslips (JSON + PDF). Add login and roles (Task 5 in the guide) before opening payroll endpoints.</li>
+<li>Open one pull request per task and write the Phase 2 review file.</li>
+</ul>
+
+</body></html>
