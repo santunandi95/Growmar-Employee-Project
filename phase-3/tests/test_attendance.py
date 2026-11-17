@@ -144,6 +144,8 @@ class TestMonthlySummaryHandCount:
             db.flush()
 
         csv_path = ROOT / "data" / "seed" / "csv" / "attendance.csv"
+        if not csv_path.exists():
+            csv_path = ROOT / "exports" / "attendance.csv"
         df = pd.read_csv(csv_path)
         sub = df[(df["employee_id"] == emp_id) & (df["attendance_date"].str.startswith("2026-09"))].copy()
         sub["attendance_date"] = pd.to_datetime(sub["attendance_date"])

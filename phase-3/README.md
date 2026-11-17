@@ -6,7 +6,7 @@ FastAPI + PostgreSQL 16, run with Docker Compose. Status: **Phase 3 Complete (Ta
 ## Run this project in 10 steps
 1. Install Git, Docker Desktop (running) and VS Code.
 2. `git clone https://github.com/santunandi95/Growmar-Employee-Project.git`
-3. `cd Growmar-Employee-Project`
+3. `cd Growmar-Employee-Project/phase-3`
 4. `Copy-Item .env.example .env` (Linux/Mac: `cp .env.example .env`). `.env` is never committed.
 5. `docker compose up --build` (leave it running; API on port 8000, Postgres on 5432).
 6. In a second terminal: `docker compose exec api python -m scripts.seed --reset` (loads all 28 tables, ~42 s).
