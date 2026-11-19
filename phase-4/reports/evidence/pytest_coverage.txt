@@ -1,6 +1,15 @@
+=== LedgerForge Production Smoke Test ===
+Target Base URL : http://localhost:8000
+[PASS 1/6] GET  /api/v1/health -> HTTP 200 (status=ok, version=1.0.0-rc1, db=ok, redis=ok, worker=ok)
+[PASS 2/6] GET  /docs -> HTTP 200 (939 bytes)
+[PASS 3/6] GET  /ui -> HTTP 200 (18,300 bytes, interactive payroll portal)
+[PASS 4/6] POST /api/v1/auth/login -> HTTP 200 (user_id=U-0099, role=ADMIN, expires_in=1800s)
+[PASS 5/6] POST /api/v1/payroll/calculate -> HTTP 200 (EMP-0002 2026-09: gross=INR 159050.00, deductions=INR 16449.07, net=INR 142600.93)
+[PASS 6/6] GET  /api/v1/payslips/EMP-0002/PR-2026-09 -> HTTP 200 (employee=Jatin Jayaraman, net_pay=INR 142600.93)
+=== ALL 6 SMOKE CHECKS PASSED in 0.58s ===
 ........................................................................ [ 48%]
-........................................................................ [ 97%]
-...                                                                      [100%]
+........................................................................ [ 96%]
+.....                                                                    [100%]
 =============================== warnings summary ===============================
 ../usr/local/lib/python3.12/site-packages/starlette/testclient.py:40
   /usr/local/lib/python3.12/site-packages/starlette/testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
@@ -35,7 +44,7 @@ app/api/tax.py                          94     15    84%   42-47, 73-74, 96, 102
 app/api/ui.py                           11      0   100%
 app/api/users.py                        63      0   100%
 app/core/__init__.py                     0      0   100%
-app/core/config.py                      29      2    93%   28, 30
+app/core/config.py                      38      1    97%   41
 app/core/database.py                    11      0   100%
 app/core/errors.py                      50      3    94%   62, 83-84
 app/core/security.py                    91      8    91%   52, 55-56, 105-108, 111
@@ -57,7 +66,7 @@ app/services/billing_service.py        127     10    92%   38, 50, 52, 58, 95, 9
 app/services/expense_service.py        169     15    91%   45, 77, 121, 160, 163, 165, 167, 169, 173, 176, 231, 233, 299, 345, 358
 app/services/financial_reports.py      110      1    99%   33
 app/services/hr_service.py             120      2    98%   37, 79
-app/services/job_service.py            183     34    81%   68-69, 76, 83-85, 100-101, 113-114, 117, 138-139, 155-156, 226-233, 283-292, 298, 343-349
+app/services/job_service.py            197     32    84%   89-90, 104-106, 121-122, 134-135, 159-160, 176-177, 247-254, 304-313, 319, 364-370
 app/services/ledger_service.py         215     30    86%   31, 53, 62, 64, 69, 71, 73, 76, 110, 154, 156, 212, 235, 249-257, 327, 337, 362, 364, 368-374, 376, 406, 417
 app/services/payroll_engine.py         171      2    99%   158, 232
 app/services/payslip_service.py         74      6    92%   63, 72, 75, 134-136
@@ -65,6 +74,6 @@ app/services/salary_service.py          70      1    99%   124
 app/services/statutory_reports.py       71     10    86%   42, 53, 59-64, 101, 105-106
 app/services/tax_rules.py              104      1    99%   184
 ------------------------------------------------------------------
-TOTAL                                 3429    262    92%
+TOTAL                                 3452    259    92%
 
-147 passed, 383 warnings in 70.81s (0:01:10)
+149 passed, 383 warnings in 71.82s (0:01:11)

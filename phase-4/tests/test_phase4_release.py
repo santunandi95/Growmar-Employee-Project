@@ -428,3 +428,73 @@ def test_payroll_lifecycle_and_ux_portal_routes(client, db):
     r_ladj = client.get(f"/api/v1/payroll/adjustments?run_id={run_id}&employee_id=EMP-0001", headers=headers)
     assert r_ladj.status_code == 200
     assert len(r_ladj.json()) == 1
+
+
+def test_production_jwt_secret_guard():
+    """Task 17 B: Verify ENV=production rejects missing/default/weak JWT secrets while local dev continues to work."""
+    import pytest
+    from app.core.config import DEFAULT_DEV_JWT_SECRET, Settings
+
+    # Local dev with default secret succeeds
+    local_cfg = Settings(env="local", jwt_secret=DEFAULT_DEV_JWT_SECRET)
+    assert local_cfg.env == "local"
+
+    # Production with default secret raises ValueError
+    with pytest.raises(ValueError, match="JWT_SECRET must be explicitly set"):
+        Settings(env="production", jwt_secret=DEFAULT_DEV_JWT_SECRET)
+
+    # Production with blank or short weak secret raises ValueError
+    with pytest.raises(ValueError, match="JWT_SECRET must be explicitly set"):
+        Settings(env="production", jwt_secret="short-secret")
+
+    # Production with strong non-default secret succeeds and normalizes postgres:// URL
+    prod_cfg = Settings(
+        env="production",
+        jwt_secret="a-very-strong-production-signing-key-2026-znt",
+        database_url="postgres://user:pass@host:5432/dbname",
+    )
+    assert prod_cfg.database_url == "postgresql+psycopg://user:pass@host:5432/dbname"
+
+
+def test_redis_disabled_and_unconfigured_production_fallback(client, db, monkeypatch):
+    """Task 17 C: Verify Redis-disabled mode skips Redis connections and uses in-process fallback cleanly."""
+    from app.core.config import Settings
+    from app.services import job_service
+
+    # 1. Explicit REDIS_URL=disabled
+    cfg_disabled = Settings(env="local", redis_url="disabled")
+    assert job_service.is_redis_enabled(cfg_disabled) is False
+
+    # 2. Blank REDIS_URL=""
+    cfg_blank = Settings(env="local", redis_url="")
+    assert job_service.is_redis_enabled(cfg_blank) is False
+
+    # 3. ENV=production with unconfigured default local Compose hostname `redis://redis:6379/0`
+    cfg_prod_default_redis = Settings(
+        env="production",
+        jwt_secret="a-very-strong-production-signing-key-2026-znt",
+        redis_url="redis://redis:6379/0",
+    )
+    assert job_service.is_redis_enabled(cfg_prod_default_redis) is False
+
+    # 4. Monkeypatch get_settings in job_service to simulate REDIS_URL=disabled and verify health + job queue
+    monkeypatch.setattr(job_service, "get_settings", lambda: cfg_disabled)
+    assert job_service.get_redis_client() is None
+    assert job_service.check_queue_health() == {"redis": "not_configured", "worker": "in_process_fallback"}
+
+    r_health = client.get("/api/v1/health")
+    assert r_health.status_code == 200
+    assert r_health.json()["status"] == "ok"
+    assert r_health.json()["checks"]["redis"] == "not_configured"
+    assert r_health.json()["checks"]["worker"] == "in_process_fallback"
+
+    _seed_mini_payroll_env(db)
+    headers = _admin_headers(db)
+    r_job = client.post(
+        "/api/v1/payroll/jobs/bulk-run",
+        headers=headers,
+        json={"months": ["2025-04"], "sync": True},
+    )
+    assert r_job.status_code == 202
+    assert r_job.json()["status"] == "COMPLETED"
+    assert r_job.json()["completed_months"] == 1

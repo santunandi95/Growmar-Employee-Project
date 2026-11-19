@@ -27,10 +27,28 @@ from app.models.payroll import PayrollRun
 logger = logging.getLogger("ledgerforge.jobs")
 
 settings = get_settings()
+_DISABLED_REDIS_VALUES = {"", "disabled", "none", "false", "0", "off", "memory"}
+_LOCAL_COMPOSE_REDIS_URL = "redis://redis:6379/0"
+
+
+def is_redis_enabled(s=None) -> bool:
+    """Return True if Redis should be used, or False when explicitly disabled or unconfigured in production."""
+    cfg = s or get_settings()
+    raw_url = (cfg.redis_url or "").strip()
+    if raw_url.lower() in _DISABLED_REDIS_VALUES:
+        return False
+    # In production cloud environments where Redis was not configured and still points to the
+    # local Docker Compose service hostname `redis`, skip futile connection attempts to `redis:6379`.
+    if str(cfg.env).strip().lower() in ("production", "prod") and raw_url == _LOCAL_COMPOSE_REDIS_URL:
+        return False
+    return True
+
+
+_broker_url = settings.redis_url if is_redis_enabled(settings) else "memory://"
 celery_app = Celery(
     "ledgerforge",
-    broker=settings.redis_url,
-    backend=settings.redis_url,
+    broker=_broker_url,
+    backend=_broker_url,
 )
 celery_app.conf.update(
     task_serializer="json",
@@ -55,10 +73,13 @@ _LATEST_KEY = "ledgerforge:payroll_job:latest"
 
 
 def get_redis_client() -> redis.Redis | None:
-    """Return a connected Redis client if reachable within 0.4s, otherwise None."""
+    """Return a connected Redis client if enabled and reachable within 0.4s, otherwise None."""
+    cfg = get_settings()
+    if not is_redis_enabled(cfg):
+        return None
     try:
         client = redis.Redis.from_url(
-            get_settings().redis_url,
+            cfg.redis_url,
             decode_responses=True,
             socket_connect_timeout=0.4,
             socket_timeout=0.4,
