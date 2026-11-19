@@ -498,3 +498,175 @@ def test_redis_disabled_and_unconfigured_production_fallback(client, db, monkeyp
     assert r_job.status_code == 202
     assert r_job.json()["status"] == "COMPLETED"
     assert r_job.json()["completed_months"] == 1
+
+
+def test_task18_health_db_failure_detection_and_report_caching(client, db, accounts, monkeypatch):
+    """Task 18: Verify /api/v1/health detects a database failure (status=degraded) and financial report cache works."""
+    from datetime import date
+    from app.services import financial_reports, ledger_service
+
+    # 1. Post a balanced journal entry and verify trial balance caching
+    financial_reports.clear_report_cache()
+    ledger_service.create_journal_entry(
+        db,
+        entry_date=date(2026, 9, 15),
+        description="Test caching entry",
+        lines=[
+            {"account_code": "5101", "debit": "10000.00", "credit": "0.00"},
+            {"account_code": "1001", "debit": "0.00", "credit": "10000.00"},
+        ],
+    )
+    db.commit()
+
+    r_tb1 = client.get("/api/v1/ledger/reports/trial-balance")
+    assert r_tb1.status_code == 200
+    assert r_tb1.json().get("cached") is False
+
+    r_tb2 = client.get("/api/v1/ledger/reports/trial-balance")
+    assert r_tb2.status_code == 200
+    assert r_tb2.json().get("cached") is True
+
+    # Posting a new entry invalidates the cache automatically
+    ledger_service.create_journal_entry(
+        db,
+        entry_date=date(2026, 9, 16),
+        description="Cache invalidation entry",
+        lines=[
+            {"account_code": "5101", "debit": "5000.00", "credit": "0.00"},
+            {"account_code": "1001", "debit": "0.00", "credit": "5000.00"},
+        ],
+    )
+    db.commit()
+    r_tb3 = client.get("/api/v1/ledger/reports/trial-balance")
+    assert r_tb3.status_code == 200
+    assert r_tb3.json().get("cached") is False
+
+    # 2. Simulate database failure in /api/v1/health
+    def _broken_execute(*_args, **_kwargs):
+        raise RuntimeError("Database connection lost")
+
+    monkeypatch.setattr(db, "execute", _broken_execute)
+    from app.api.health import health
+    res = health(db=db)
+    assert res["status"] == "degraded"
+    assert res["checks"]["database"] == "error"
+
+
+def test_task19_exports_csv_xlsx_json_and_incremental(client, db, accounts):
+    """Task 19: Verify /api/v1/exports/{employees,payroll,ledger,incremental} in CSV, XLSX, and JSON formats."""
+    from datetime import date
+    from app.services import ledger_service
+
+    _seed_mini_payroll_env(db)
+    headers = _admin_headers(db)
+
+    # Create a payroll run and journal entry
+    client.post("/api/v1/payroll/runs", headers=headers, json={"month": "2026-09", "process": True})
+    ledger_service.create_journal_entry(
+        db,
+        entry_date=date(2026, 9, 20),
+        description="Export test entry",
+        lines=[
+            {"account_code": "5001", "debit": "100000.00", "credit": "0.00", "cost_center_department_id": "D01"},
+            {"account_code": "2100", "debit": "0.00", "credit": "100000.00"},
+        ],
+        source_type="PAYROLL_RUN",
+        source_id="PR-2026-09",
+    )
+    db.commit()
+
+    # 1. Employees export (CSV, XLSX, JSON)
+    r_emp_csv = client.get("/api/v1/exports/employees?format=csv&from=2020-01-01&to=2026-12-31&department_id=D01", headers=headers)
+    assert r_emp_csv.status_code == 200
+    assert "EMP-0001" in r_emp_csv.text
+    assert r_emp_csv.headers["X-Export-Row-Count"] == "1"
+
+    r_emp_xlsx = client.get("/api/v1/exports/employees?format=xlsx", headers=headers)
+    assert r_emp_xlsx.status_code == 200
+    assert r_emp_xlsx.headers["content-type"].startswith("application/vnd.openxmlformats")
+
+    r_emp_json = client.get("/api/v1/exports/employees?format=json", headers=headers)
+    assert r_emp_json.status_code == 200
+    assert r_emp_json.json()["count"] == 1
+
+    # 2. Payroll export (CSV & JSON)
+    r_pay_csv = client.get("/api/v1/exports/payroll?format=csv&run_id=PR-2026-09", headers=headers)
+    assert r_pay_csv.status_code == 200
+    assert "PR-2026-09" in r_pay_csv.text
+    assert r_pay_csv.headers["X-Export-Row-Count"] == "1"
+
+    r_pay_json = client.get("/api/v1/exports/payroll?format=json&from=2026-09-01&to=2026-09-30", headers=headers)
+    assert r_pay_json.status_code == 200
+    assert r_pay_json.json()["count"] == 1
+
+    # 3. Ledger export (CSV & JSON)
+    r_led_csv = client.get("/api/v1/exports/ledger?format=csv&from=2026-09-01&to=2026-09-30&source_type=PAYROLL_RUN", headers=headers)
+    assert r_led_csv.status_code == 200
+    assert "5001" in r_led_csv.text
+    assert r_led_csv.headers["X-Export-Row-Count"] == "2"
+
+    # Invalid format returns 422
+    assert client.get("/api/v1/exports/employees?format=xml", headers=headers).status_code == 422
+
+    # 4. Incremental export since 2026-09-01
+    r_inc = client.get("/api/v1/exports/incremental?since=2026-09-01", headers=headers)
+    assert r_inc.status_code == 200
+    inc = r_inc.json()
+    assert inc["since"] == "2026-09-01"
+    assert inc["counts"]["payroll_runs"] >= 1
+    assert inc["counts"]["journal_entries"] >= 1
+
+
+def test_task19_every_openapi_endpoint_has_example_and_task20_final_challenge(client, db, accounts):
+    """Task 19 & 20: Verify every operation in /openapi.json has an example and test Final Challenge report."""
+    from datetime import date
+    from app.services import ledger_service
+
+    # 1. Verify every operation in /openapi.json has an example
+    r_schema = client.get("/openapi.json")
+    assert r_schema.status_code == 200
+    schema = r_schema.json()
+    for path, path_item in schema.get("paths", {}).items():
+        for method, op in path_item.items():
+            if method not in ("get", "post", "put", "patch", "delete"):
+                continue
+            for param in op.get("parameters", []):
+                assert "example" in param or "examples" in param, f"Missing parameter example on {method.upper()} {path} ({param.get('name')})"
+            responses = op.get("responses", {})
+            for code in ("200", "201", "202"):
+                if code in responses and "application/json" in responses[code].get("content", {}):
+                    media = responses[code]["content"]["application/json"]
+                    assert "example" in media or "examples" in media, f"Missing response example on {method.upper()} {path}"
+
+    # 2. Verify Task 20 Final Challenge: Departmental Payroll Cost & Cost-Center Ledger Reconciliation Report
+    _seed_mini_payroll_env(db)
+    headers = _admin_headers(db)
+
+    r_run = client.post("/api/v1/payroll/runs", headers=headers, json={"month": "2026-09", "process": True})
+    assert r_run.status_code == 200
+    run_data = r_run.json()
+
+    # Post matching PAYROLL_RUN journal entry for D01
+    emp_cost = run_data["total_employer_cost"]
+    ledger_service.create_journal_entry(
+        db,
+        entry_date=date(2026, 9, 30),
+        description="Payroll Run PR-2026-09",
+        lines=[
+            {"account_code": "5001", "debit": emp_cost, "credit": "0.00", "cost_center_department_id": "D01"},
+            {"account_code": "2100", "debit": "0.00", "credit": emp_cost},
+        ],
+        source_type="PAYROLL_RUN",
+        source_id="PR-2026-09",
+    )
+    db.commit()
+
+    r_rep = client.get("/api/v1/reports/department-payroll-cost?month=2026-09", headers=headers)
+    assert r_rep.status_code == 200
+    rep = r_rep.json()
+    assert rep["run_id"] == "PR-2026-09"
+    assert rep["reconciled_with_ledger"] is True
+    assert rep["max_department_diff"] == "0.00"
+    assert len(rep["departments"]) == 1
+    assert rep["departments"][0]["department_id"] == "D01"
+    assert rep["departments"][0]["share_of_total_cost_percent"] == "100.00"

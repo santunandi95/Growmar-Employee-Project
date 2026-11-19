@@ -19,6 +19,9 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
+import json
+import threading
+import time
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -26,6 +29,61 @@ from sqlalchemy.orm import Session
 from app.models.ledger import Account, JournalEntry, JournalLine
 
 ZERO = Decimal("0.00")
+_REPORT_CACHE: dict[str, tuple[float, dict]] = {}
+_CACHE_LOCK = threading.Lock()
+_CACHE_TTL_SEC = 60
+
+
+def clear_report_cache() -> None:
+    """Invalidate in-memory and Redis financial report caches (called after ledger postings/reversals)."""
+    with _CACHE_LOCK:
+        _REPORT_CACHE.clear()
+    try:
+        from app.services.job_service import get_redis_client
+        r = get_redis_client()
+        if r is not None:
+            keys = r.keys("ledgerforge:report_cache:*")
+            if keys:
+                r.delete(*keys)
+    except Exception:
+        pass
+
+
+def _get_cached_report(cache_key: str) -> dict | None:
+    try:
+        from app.services.job_service import get_redis_client
+        r = get_redis_client()
+        if r is not None:
+            raw = r.get(f"ledgerforge:report_cache:{cache_key}")
+            if raw:
+                data = json.loads(raw)
+                data["cached"] = True
+                return data
+    except Exception:
+        pass
+    now = time.time()
+    with _CACHE_LOCK:
+        hit = _REPORT_CACHE.get(cache_key)
+        if hit and hit[0] > now:
+            data = dict(hit[1])
+            data["cached"] = True
+            return data
+    return None
+
+
+def _set_cached_report(cache_key: str, payload: dict) -> dict:
+    clean = dict(payload)
+    clean["cached"] = False
+    with _CACHE_LOCK:
+        _REPORT_CACHE[cache_key] = (time.time() + _CACHE_TTL_SEC, dict(clean))
+    try:
+        from app.services.job_service import get_redis_client
+        r = get_redis_client()
+        if r is not None:
+            r.set(f"ledgerforge:report_cache:{cache_key}", json.dumps(clean), ex=_CACHE_TTL_SEC)
+    except Exception:
+        pass
+    return clean
 
 
 def money(v) -> Decimal:
@@ -201,16 +259,34 @@ def load_sums(db: Session, date_from: date | None = None, date_to: date | None =
     return {c: (money(d), money(cr)) for c, d, cr in db.execute(q)}
 
 
-def trial_balance(db: Session, date_from: date | None, date_to: date | None) -> dict:
+def trial_balance(db: Session, date_from: date | None, date_to: date | None, use_cache: bool = True) -> dict:
+    key = f"tb:{date_from}:{date_to}"
+    if use_cache:
+        cached = _get_cached_report(key)
+        if cached is not None:
+            return cached
     accounts = load_accounts(db)
     opening = load_sums(db, before=date_from) if date_from else {}
     period = load_sums(db, date_from, date_to)
-    return trial_balance_report(accounts, opening, period, date_from, date_to)
+    res = trial_balance_report(accounts, opening, period, date_from, date_to)
+    return _set_cached_report(key, res) if use_cache else res
 
 
-def profit_and_loss(db: Session, date_from: date | None, date_to: date | None) -> dict:
-    return profit_and_loss_report(load_accounts(db), load_sums(db, date_from, date_to), date_from, date_to)
+def profit_and_loss(db: Session, date_from: date | None, date_to: date | None, use_cache: bool = True) -> dict:
+    key = f"pnl:{date_from}:{date_to}"
+    if use_cache:
+        cached = _get_cached_report(key)
+        if cached is not None:
+            return cached
+    res = profit_and_loss_report(load_accounts(db), load_sums(db, date_from, date_to), date_from, date_to)
+    return _set_cached_report(key, res) if use_cache else res
 
 
-def balance_sheet(db: Session, as_of: date | None) -> dict:
-    return balance_sheet_report(load_accounts(db), load_sums(db, date_to=as_of), as_of)
+def balance_sheet(db: Session, as_of: date | None, use_cache: bool = True) -> dict:
+    key = f"bs:{as_of}"
+    if use_cache:
+        cached = _get_cached_report(key)
+        if cached is not None:
+            return cached
+    res = balance_sheet_report(load_accounts(db), load_sums(db, date_to=as_of), as_of)
+    return _set_cached_report(key, res) if use_cache else res

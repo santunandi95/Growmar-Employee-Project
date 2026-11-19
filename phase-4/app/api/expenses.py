@@ -74,7 +74,8 @@ def expense_dict(e: Expense) -> dict:
 
 
 @router.get("/vendors", summary="List vendors")
-def list_vendors(db: Session = Depends(get_db)):
+def list_vendors(page: int = Query(1, ge=1), size: int = Query(100, ge=1, le=500), db: Session = Depends(get_db)):
+    q = select(Vendor).order_by(Vendor.vendor_id).offset((page - 1) * size).limit(size)
     return [
         {
             "vendor_id": v.vendor_id,
@@ -85,7 +86,7 @@ def list_vendors(db: Session = Depends(get_db)):
             "gst_registration": v.gst_registration,
             "is_active": v.is_active,
         }
-        for v in db.scalars(select(Vendor).order_by(Vendor.vendor_id))
+        for v in db.scalars(q)
     ]
 
 

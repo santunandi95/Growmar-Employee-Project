@@ -1,4 +1,7 @@
+from datetime import datetime, timezone
+import json
 import logging
+import time
 import uuid
 
 from fastapi import FastAPI, Request
@@ -47,10 +50,24 @@ def _body(request: Request, status: int, code: str, message: str, details: list 
 def register(app: FastAPI) -> None:
     @app.middleware("http")
     async def request_id_and_log(request: Request, call_next):
-        request.state.request_id = str(uuid.uuid4())
+        rid = str(uuid.uuid4())
+        request.state.request_id = rid
+        t0 = time.perf_counter()
         response = await call_next(request)
-        response.headers["X-Request-ID"] = request.state.request_id
-        logger.info("%s %s -> %s", request.method, request.url.path, response.status_code)
+        duration_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        response.headers["X-Request-ID"] = rid
+        log_record = {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "level": "INFO" if response.status_code < 400 else ("WARNING" if response.status_code < 500 else "ERROR"),
+            "service": "ledgerforge",
+            "request_id": rid,
+            "method": request.method,
+            "path": request.url.path,
+            "query": str(request.url.query) if request.url.query else None,
+            "status_code": response.status_code,
+            "duration_ms": duration_ms,
+        }
+        logger.info(json.dumps(log_record))
         return response
 
     @app.exception_handler(AppError)

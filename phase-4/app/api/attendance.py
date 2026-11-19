@@ -32,10 +32,12 @@ DB = Annotated[Session, Depends(get_db)]
 
 @router.get("/attendance")
 def list_attendance(
-    employee_id: str | None = Query(None, description="Employee ID"),
+    employee_id: str | None = Query(None, description="Employee ID", examples=["EMP-0002"]),
     employee: str | None = Query(None, description="Alias for employee_id"),
-    year: int | None = Query(None, description="Year"),
-    month: str | int | None = Query(None, description="Month (1-12 or YYYY-MM)"),
+    year: int | None = Query(None, description="Year", examples=[2026]),
+    month: str | int | None = Query(None, description="Month (1-12 or YYYY-MM)", examples=["2026-09"]),
+    page: int = Query(1, ge=1, description="Page number"),
+    size: int = Query(100, ge=1, le=500, description="Items per page"),
     db: Session = Depends(get_db),
 ):
     """Return attendance records for one employee and month."""
@@ -57,6 +59,8 @@ def list_attendance(
             Attendance.attendance_date >= start,
             Attendance.attendance_date <= end,
         ).order_by(Attendance.attendance_date)
+        .offset((page - 1) * size)
+        .limit(size)
     ).all()
     return [
         {
@@ -226,9 +230,11 @@ def leave_balance(
 @router.get("/leave/requests")
 @router.get("/attendance/leave/requests")
 def list_leave_requests(
-    employee_id: str | None = Query(None),
+    employee_id: str | None = Query(None, examples=["EMP-0002"]),
     employee: str | None = Query(None),
-    status: str | None = Query(None),
+    status: str | None = Query(None, examples=["approved"]),
+    page: int = Query(1, ge=1, description="Page number"),
+    size: int = Query(100, ge=1, le=500, description="Items per page"),
     db: Session = Depends(get_db),
 ):
     emp_id = employee_id or employee
@@ -237,7 +243,7 @@ def list_leave_requests(
         q = q.where(LeaveRequest.employee_id == emp_id)
     if status:
         q = q.where(LeaveRequest.status == status)
-    rows = db.scalars(q.order_by(LeaveRequest.start_date.desc())).all()
+    rows = db.scalars(q.order_by(LeaveRequest.start_date.desc()).offset((page - 1) * size).limit(size)).all()
     return [
         {
             "leave_request_id": r.leave_request_id,

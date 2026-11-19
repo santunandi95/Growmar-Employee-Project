@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     demo_today: date = date(2026, 9, 30)
     seed_on_start: str | bool = "auto"
     service_name: str = "ledgerforge"
-    version: str = "1.0.0-rc1"
+    version: str = "1.0.0"
 
     @field_validator("database_url", mode="before")
     @classmethod

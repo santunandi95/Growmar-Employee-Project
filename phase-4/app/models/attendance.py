@@ -108,6 +108,7 @@ class Attendance(Base):
     __table_args__ = (
         Index("ix_attendance_employee_date", "employee_id", "attendance_date"),
         Index("ix_attendance_date", "attendance_date"),
+        Index("ix_attendance_dept_status_date", "department_id", "status", "attendance_date"),
     )
 
     attendance_id: Mapped[str] = mapped_column(String(20), primary_key=True)

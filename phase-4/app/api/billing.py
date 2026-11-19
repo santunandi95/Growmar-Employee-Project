@@ -64,9 +64,10 @@ def _get(db: Session, invoice_id: str) -> Invoice:
 
 
 @router.get("/clients", summary="Clients")
-def clients(db: Session = Depends(get_db)):
+def clients(page: int = Query(1, ge=1), size: int = Query(100, ge=1, le=500), db: Session = Depends(get_db)):
+    q = select(Client).order_by(Client.client_id).offset((page - 1) * size).limit(size)
     return [{"client_id": c.client_id, "client_name": c.client_name, "client_type": c.client_type,
-             "payment_terms_days": c.payment_terms_days} for c in db.scalars(select(Client).order_by(Client.client_id))]
+             "payment_terms_days": c.payment_terms_days} for c in db.scalars(q)]
 
 
 @router.get("/invoices", summary="List invoices")

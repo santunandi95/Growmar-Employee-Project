@@ -3,7 +3,23 @@ import logging
 from fastapi import APIRouter, Depends, FastAPI
 from sqlalchemy.orm import Session
 
-from app.api import attendance, auth, billing, expenses, health, hr, ledger, payroll, payslips, salary, tax, ui, users
+from app.api import (
+    attendance,
+    auth,
+    billing,
+    challenge_and_docs,
+    expenses,
+    exports,
+    health,
+    hr,
+    ledger,
+    payroll,
+    payslips,
+    salary,
+    tax,
+    ui,
+    users,
+)
 from app.core import errors
 from app.core.config import get_settings
 from app.core.database import get_db
@@ -34,6 +50,8 @@ v1.include_router(ledger.router)
 v1.include_router(billing.router)
 v1.include_router(expenses.router)
 v1.include_router(tax.router)
+v1.include_router(exports.router)
+v1.include_router(challenge_and_docs.router)
 
 
 @v1.get(
@@ -48,3 +66,4 @@ def payroll_ledger_reconciliation(month: str | None = None, db: Session = Depend
 
 app.include_router(v1)
 app.include_router(ui.ui_router)
+challenge_and_docs.install_openapi_examples(app)

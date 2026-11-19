@@ -1,10 +1,33 @@
+employees: 745 rows -> /app/exports/employees.csv
+salary_structures: 12295 rows -> /app/exports/salary_structures.csv
+attendance: 150155 rows -> /app/exports/attendance.csv
+payroll_runs: 18 rows -> /app/exports/payroll_runs.csv
+payroll_items: 7340 rows -> /app/exports/payroll_items.csv
+chart_of_accounts: 47 rows -> /app/exports/chart_of_accounts.csv
+journal_entries: 2524 rows -> /app/exports/journal_entries.csv
+journal_lines: 6784 rows -> /app/exports/journal_lines.csv
+clients: 28 rows -> /app/exports/clients.csv
+invoices: 743 rows -> /app/exports/invoices.csv
+invoice_items: 1542 rows -> /app/exports/invoice_items.csv
+invoice_payments: 709 rows -> /app/exports/invoice_payments.csv
+vendors: 30 rows -> /app/exports/vendors.csv
+expenses: 501 rows -> /app/exports/expenses.csv
+tax_slabs: 14 rows -> /app/exports/tax_slabs.csv
+tax_parameters: 3 rows -> /app/exports/tax_parameters.csv
+statutory_rates: 11 rows -> /app/exports/statutory_rates.csv
 PASS  COUNTS     all tables match the sheets
 PASS  ORG LINKS  0 broken or self manager links
 PASS  DATES      0 rows with end before start
 PASS  PAY        0 employees without pay, 0 overlaps, 0 gaps
 PASS  MONEY      0 negative amounts, 0 wrong pct_change
+PASS  PAYROLL ROWS   7340/7340 rows match within 0.01 (100.00%, target >= 99.00%)
+PASS  RUN TOTALS     18/18 payroll runs match official totals within 1.00
 PASS  CHECK 1 (LEDGER TRIAL BALANCE)  entries=2524, lines=6784, total_debit=5,298,104,813.57, total_credit=5,298,104,813.57, unbalanced_entries=0
 PASS  CHECK 2 (PAYROLL -> LEDGER)     18/18 payroll runs reconcile with PAYROLL_RUN journal entries (diff=0.00)
 PASS  CHECK 3 (RECEIVABLES -> 1100)   ledger_1100=139,394,278.00, open_invoices_due=139,394,278.00 (62 open), diff=0.00, draft_or_cancelled_posted=0
 PASS  CHECK 4 (PAYABLES -> 2001)      ledger_2001=11,646,021.20, unpaid_expenses=11,646,021.20 (23 unpaid), diff=0.00
 PASS  TRIAL BALANCE  accounts=38  total_debit=1,518,309,423.07  total_credit=1,518,309,423.07  mismatches=0
+SUMMARY  journal lines=6784  total_debit=5,298,104,813.57  total_credit=5,298,104,813.57
+SUMMARY  revenue=1,260,930,052.00  expenses=1,036,246,464.42  net_profit=224,683,587.58
+SUMMARY  assets=463,762,958.65  liabilities=77,499,607.07  equity=161,579,764.00  current_profit=224,683,587.58
+PASS  ASSETS = LIABILITIES + EQUITY + PROFIT  difference=0.00  postings_to_group_accounts=0

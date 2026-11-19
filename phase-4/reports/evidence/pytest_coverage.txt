@@ -1,43 +1,21 @@
-=== LedgerForge Production Smoke Test ===
-Target Base URL : http://localhost:8000
-[PASS 1/6] GET  /api/v1/health -> HTTP 200 (status=ok, version=1.0.0-rc1, db=ok, redis=ok, worker=ok)
-[PASS 2/6] GET  /docs -> HTTP 200 (939 bytes)
-[PASS 3/6] GET  /ui -> HTTP 200 (18,300 bytes, interactive payroll portal)
-[PASS 4/6] POST /api/v1/auth/login -> HTTP 200 (user_id=U-0099, role=ADMIN, expires_in=1800s)
-[PASS 5/6] POST /api/v1/payroll/calculate -> HTTP 200 (EMP-0002 2026-09: gross=INR 159050.00, deductions=INR 16449.07, net=INR 142600.93)
-[PASS 6/6] GET  /api/v1/payslips/EMP-0002/PR-2026-09 -> HTTP 200 (employee=Jatin Jayaraman, net_pay=INR 142600.93)
-=== ALL 6 SMOKE CHECKS PASSED in 0.58s ===
-........................................................................ [ 48%]
-........................................................................ [ 96%]
-.....                                                                    [100%]
-=============================== warnings summary ===============================
-../usr/local/lib/python3.12/site-packages/starlette/testclient.py:40
-  /usr/local/lib/python3.12/site-packages/starlette/testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
-    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
-
-tests/test_payslips.py: 12 warnings
-  /usr/local/lib/python3.12/site-packages/pydyf/__init__.py:404: DeprecationWarning: transform is deprecated, use set_matrix instead.
-    warn(Stream.transform.__doc__, DeprecationWarning)
-
-tests/test_payslips.py: 370 warnings
-  /usr/local/lib/python3.12/site-packages/pydyf/__init__.py:399: DeprecationWarning: text_matrix is deprecated, use set_text_matrix instead.
-    warn(Stream.text_matrix.__doc__, DeprecationWarning)
-
--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-
+........................................................................ [ 47%]
+........................................................................ [ 94%]
+........                                                                 [100%]
 ---------- coverage: platform linux, python 3.12.16-final-0 ----------
 Name                                 Stmts   Miss  Cover   Missing
 ------------------------------------------------------------------
 app/__init__.py                          0      0   100%
 app/api/__init__.py                      0      0   100%
-app/api/attendance.py                  118      8    93%   283-284, 294-299
+app/api/attendance.py                  118      8    93%   289-290, 300-305
 app/api/auth.py                         28      0   100%
-app/api/billing.py                      83     11    87%   62, 68, 77, 79, 95, 118-121, 126, 131
-app/api/expenses.py                     93     17    82%   78, 94-106, 128, 130, 132, 162, 173-176, 182, 191, 206
-app/api/health.py                       17      2    88%   18-19
+app/api/billing.py                      84     12    86%   62, 68-69, 78, 80, 96, 119-122, 127, 132
+app/api/challenge_and_docs.py          118      6    95%   34, 53, 62, 115, 174, 184
+app/api/expenses.py                     94     18    81%   78-79, 95-107, 129, 131, 133, 163, 174-177, 183, 192, 207
+app/api/exports.py                     107      5    95%   43-45, 206, 313
+app/api/health.py                       17      0   100%
 app/api/hr.py                           48      0   100%
-app/api/ledger.py                       97     24    75%   66-68, 74, 105-110, 120-121, 126-130, 138, 154-158, 163
-app/api/payroll.py                     216     26    88%   50, 128, 177, 194, 211, 213, 221, 231, 251-263, 275, 309, 377-378, 387
+app/api/ledger.py                       99     26    74%   66-68, 74, 106-113, 123-124, 129-133, 141, 157-161, 166
+app/api/payroll.py                     216     26    88%   50, 132, 181, 198, 215, 217, 225, 235, 255-267, 279, 321, 395-396, 405
 app/api/payslips.py                     37      5    86%   28-29, 31-33
 app/api/salary.py                       23      0   100%
 app/api/tax.py                          94     15    84%   42-47, 73-74, 96, 102, 115, 120, 126, 138-139
@@ -46,9 +24,9 @@ app/api/users.py                        63      0   100%
 app/core/__init__.py                     0      0   100%
 app/core/config.py                      38      1    97%   41
 app/core/database.py                    11      0   100%
-app/core/errors.py                      50      3    94%   62, 83-84
+app/core/errors.py                      57      3    95%   79, 100-101
 app/core/security.py                    91      8    91%   52, 55-56, 105-108, 111
-app/main.py                             31      1    97%   46
+app/main.py                             34      1    97%   64
 app/models/__init__.py                   7      0   100%
 app/models/attendance.py                75      0   100%
 app/models/billing.py                  105      0   100%
@@ -64,16 +42,16 @@ app/services/__init__.py                 0      0   100%
 app/services/attendance_service.py     214     28    87%   48, 51, 59, 80, 153, 232-236, 244-249, 257-262, 285, 290, 313, 360, 384, 402
 app/services/billing_service.py        127     10    92%   38, 50, 52, 58, 95, 97, 129, 133, 167, 169
 app/services/expense_service.py        169     15    91%   45, 77, 121, 160, 163, 165, 167, 169, 173, 176, 231, 233, 299, 345, 358
-app/services/financial_reports.py      110      1    99%   33
+app/services/financial_reports.py      179     12    93%   48-49, 62-63, 68-70, 84-85, 91, 280, 290
 app/services/hr_service.py             120      2    98%   37, 79
 app/services/job_service.py            197     32    84%   89-90, 104-106, 121-122, 134-135, 159-160, 176-177, 247-254, 304-313, 319, 364-370
-app/services/ledger_service.py         215     30    86%   31, 53, 62, 64, 69, 71, 73, 76, 110, 154, 156, 212, 235, 249-257, 327, 337, 362, 364, 368-374, 376, 406, 417
+app/services/ledger_service.py         220     32    85%   31, 53, 62, 64, 69, 71, 73, 76, 110, 145-146, 159, 161, 217, 240, 254-262, 332, 342, 367, 369, 373-379, 381, 411, 422
 app/services/payroll_engine.py         171      2    99%   158, 232
 app/services/payslip_service.py         74      6    92%   63, 72, 75, 134-136
 app/services/salary_service.py          70      1    99%   124
 app/services/statutory_reports.py       71     10    86%   42, 53, 59-64, 101, 105-106
 app/services/tax_rules.py              104      1    99%   184
 ------------------------------------------------------------------
-TOTAL                                 3452    259    92%
+TOTAL                                 3765    285    92%
 
-149 passed, 383 warnings in 71.82s (0:01:11)
+152 passed, 383 warnings in 86.98s (0:01:26)

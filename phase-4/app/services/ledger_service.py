@@ -139,6 +139,11 @@ def create_journal_entry(
             db.add(JournalLine(line_id=f"JL-{line_no + i - 1:06d}", entry_id=entry.entry_id, line_no=i, **l))
         db.flush()
     db.refresh(entry)
+    try:
+        from app.services.financial_reports import clear_report_cache
+        clear_report_cache()
+    except Exception:
+        pass
     return entry
 
 

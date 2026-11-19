@@ -54,6 +54,7 @@ class JournalEntry(Base):
         CheckConstraint("total_debit = total_credit", name="ck_entry_balanced"),
         Index("ix_journal_entries_date", "entry_date"),
         Index("ix_journal_entries_source", "source_type", "source_id"),
+        Index("ix_journal_entries_period", "posting_period"),
     )
 
     entry_id: Mapped[str] = mapped_column(String(20), primary_key=True)
@@ -81,6 +82,7 @@ class JournalLine(Base):
         CheckConstraint("(debit = 0) OR (credit = 0)", name="ck_line_one_side"),
         Index("ix_journal_lines_entry", "entry_id"),
         Index("ix_journal_lines_account", "account_code"),
+        Index("ix_journal_lines_cc_account", "cost_center_department_id", "account_code"),
     )
 
     line_id: Mapped[str] = mapped_column(String(20), primary_key=True)

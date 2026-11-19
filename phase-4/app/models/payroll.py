@@ -55,6 +55,7 @@ class PayrollItem(Base):
     __table_args__ = (
         Index("ix_payroll_items_run_emp", "run_id", "employee_id"),
         Index("ix_payroll_items_employee", "employee_id"),
+        Index("ix_payroll_items_dept_period", "department_id", "period_start"),
     )
 
     payroll_item_id: Mapped[str] = mapped_column(String(30), primary_key=True)

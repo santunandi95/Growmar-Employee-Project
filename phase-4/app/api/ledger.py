@@ -101,12 +101,15 @@ def _check_range(date_from: date | None, date_to: date | None) -> None:
 
 @router.get("/journal-entries", summary="List journal entries (newest first)")
 def list_entries(source_type: str | None = None, source_id: str | None = None,
-                 limit: int = Query(50, ge=1, le=500), db: Session = Depends(get_db)):
-    q = select(JournalEntry).order_by(JournalEntry.entry_id.desc()).limit(limit)
+                 page: int = Query(1, ge=1), size: int = Query(50, ge=1, le=500),
+                 limit: int | None = Query(None, ge=1, le=500), db: Session = Depends(get_db)):
+    eff_size = limit or size
+    q = select(JournalEntry).order_by(JournalEntry.entry_id.desc())
     if source_type:
         q = q.where(JournalEntry.source_type == source_type)
     if source_id:
         q = q.where(JournalEntry.source_id == source_id)
+    q = q.offset((page - 1) * eff_size).limit(eff_size)
     return [entry_dict(e) for e in db.scalars(q)]
 
 

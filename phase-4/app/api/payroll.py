@@ -106,10 +106,14 @@ def _process_run_items(db: Session, run: PayrollRun) -> PayrollRun:
 
 @router.get("/runs")
 def list_runs(
+    page: int = Query(1, ge=1, description="Page number"),
+    size: int = Query(50, ge=1, le=200, description="Items per page"),
     _user: CurrentUser = Depends(require_role("ADMIN", "HR")),
     db: Session = Depends(get_db),
 ):
-    runs = db.scalars(select(PayrollRun).order_by(PayrollRun.period_start)).all()
+    runs = db.scalars(
+        select(PayrollRun).order_by(PayrollRun.period_start).offset((page - 1) * size).limit(size)
+    ).all()
     return [get_run_dict(r) for r in runs]
 
 
@@ -289,11 +293,17 @@ def reverse_run(
 @router.get("/runs/{run_id}/items")
 def get_run_items(
     run_id: str,
+    page: int = Query(1, ge=1, description="Page number"),
+    size: int = Query(500, ge=1, le=1000, description="Items per page"),
     _user: CurrentUser = Depends(require_role("ADMIN", "HR")),
     db: Session = Depends(get_db),
 ):
     items = db.scalars(
-        select(PayrollItem).where(PayrollItem.run_id == run_id).order_by(PayrollItem.employee_id)
+        select(PayrollItem)
+        .where(PayrollItem.run_id == run_id)
+        .order_by(PayrollItem.employee_id)
+        .offset((page - 1) * size)
+        .limit(size)
     ).all()
     return [_item_dict(i) for i in items]
 
@@ -302,6 +312,8 @@ def get_run_items(
 def get_employee_items(
     employee_id: str,
     run_id: str | None = Query(None),
+    page: int = Query(1, ge=1, description="Page number"),
+    size: int = Query(100, ge=1, le=500, description="Items per page"),
     user: CurrentUser = Depends(require_role("ADMIN", "HR", "EMPLOYEE")),
     db: Session = Depends(get_db),
 ):
@@ -310,7 +322,7 @@ def get_employee_items(
     q = select(PayrollItem).where(PayrollItem.employee_id == employee_id)
     if run_id:
         q = q.where(PayrollItem.run_id == run_id)
-    items = db.scalars(q.order_by(PayrollItem.period_start)).all()
+    items = db.scalars(q.order_by(PayrollItem.period_start).offset((page - 1) * size).limit(size)).all()
     return [_item_dict(i) for i in items]
 
 
@@ -318,6 +330,8 @@ def get_employee_items(
 def list_adjustments(
     run_id: str | None = Query(None),
     employee_id: str | None = Query(None),
+    page: int = Query(1, ge=1, description="Page number"),
+    size: int = Query(200, ge=1, le=1000, description="Items per page"),
     _user: CurrentUser = Depends(require_role("ADMIN", "HR")),
     db: Session = Depends(get_db),
 ):
@@ -326,7 +340,11 @@ def list_adjustments(
         q = q.where(PayrollAdjustment.run_id == run_id)
     if employee_id:
         q = q.where(PayrollAdjustment.employee_id == employee_id)
-    rows = db.scalars(q.order_by(PayrollAdjustment.run_id, PayrollAdjustment.employee_id)).all()
+    rows = db.scalars(
+        q.order_by(PayrollAdjustment.run_id, PayrollAdjustment.employee_id)
+        .offset((page - 1) * size)
+        .limit(size)
+    ).all()
     return [
         {
             "id": r.id,
