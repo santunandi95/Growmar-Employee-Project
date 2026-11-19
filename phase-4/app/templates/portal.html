@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>LedgerForge v1.0.0-rc1 — Payroll &amp; Payslip Portal</title>
+  <style>
+    :root {
+      --primary: #0b3d91;
+      --primary-dark: #072963;
+      --accent: #0f766e;
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #1b1f24;
+      --muted: #5b6472;
+      --border: #d5dce6;
+      --success: #15803d;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "DejaVu Sans", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: #fff;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 2px 8px rgba(11, 61, 145, 0.2);
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    header .sub {
+      font-size: 0.8rem;
+      opacity: 0.88;
+    }
+    header .nav-links a {
+      color: #fff;
+      text-decoration: none;
+      font-size: 0.82rem;
+      background: rgba(255, 255, 255, 0.16);
+      padding: 6px 11px;
+      border-radius: 6px;
+      margin-left: 6px;
+      display: inline-block;
+    }
+    .container {
+      max-width: 1080px;
+      margin: 18px auto;
+      padding: 0 14px 36px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      color: var(--primary);
+      border-bottom: 2px solid #eaf1ff;
+      padding-bottom: 8px;
+    }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: var(--muted);
+    }
+    input, select {
+      width: 100%;
+      padding: 9px 11px;
+      font-size: 0.92rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 12px;
+      background: #fff;
+    }
+    .btn {
+      display: inline-block;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      text-align: center;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn.secondary { background: var(--accent); }
+    .btn.outline {
+      background: #eaf1ff;
+      color: var(--primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn-row .btn { flex: 1; min-width: 130px; }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: #eaf1ff;
+      color: var(--primary);
+    }
+    .badge.ok { background: #dcfce7; color: var(--success); }
+    .badge.err { background: #fee2e2; color: var(--danger); }
+    .status-box {
+      font-size: 0.85rem;
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      margin-top: 10px;
+      word-break: break-word;
+    }
+    .progress-wrap {
+      background: #e2e8f0;
+      border-radius: 999px;
+      height: 12px;
+      overflow: hidden;
+      margin: 10px 0 6px;
+    }
+    .progress-bar {
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      height: 100%;
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+    .slip-box {
+      border: 2px solid var(--primary);
+      border-radius: 8px;
+      padding: 16px;
+      background: #fff;
+      margin-top: 12px;
+    }
+    .slip-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid var(--primary);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .slip-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      margin-bottom: 12px;
+    }
+    .slip-table th {
+      background: var(--primary);
+      color: #fff;
+      text-align: left;
+      padding: 6px 8px;
+    }
+    .slip-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid #e5e8ee;
+    }
+    .slip-table td.r, .slip-table th.r { text-align: right; }
+    .slip-table tr.tot td {
+      font-weight: 700;
+      background: #f2f5fa;
+    }
+    .net-banner {
+      background: #eaf1ff;
+      border: 2px solid var(--primary);
+      border-radius: 6px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 1.15rem;
+    }
+    .quick-creds {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      background: #f8fafc;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px dashed var(--border);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>LedgerForge — Workforce &amp; Payroll Engine</h1>
+      <div class="sub">Zenith Nova Technologies Pvt Ltd &middot; Release v1.0.0-rc1</div>
+    </div>
+    <div class="nav-links">
+      <a href="/docs" target="_blank">OpenAPI /docs</a>
+      <a href="/api/v1/health" target="_blank">Health JSON</a>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="grid">
+      <!-- STEP 1: LOGIN -->
+      <div class="card">
+        <h2>1. Sign In (JWT RBAC)</h2>
+        <div class="quick-creds">
+          <strong>Demo Admin:</strong> <code>sanjay.kumar@znova-demo.example</code> / <code>Zenith#EMP-0099</code><br/>
+          <strong>Demo Employee:</strong> <code>jatin.jayaraman@znova-demo.example</code> / <code>Zenith#EMP-0002</code>
+        </div>
+        <form id="login-form" onsubmit="doLogin(event)">
+          <label for="username">Work Email / Username</label>
+          <input id="username" type="text" value="sanjay.kumar@znova-demo.example" required />
+          <label for="password">Password</label>
+          <input id="password" type="password" value="Zenith#EMP-0099" required />
+          <button type="submit" class="btn" id="login-btn">Sign In &amp; Get Bearer Token</button>
+        </form>
+        <div id="auth-status" class="status-box">Not signed in.</div>
+      </div>
+
+      <!-- STEP 2: RUN PAYROLL & BACKGROUND QUEUE -->
+      <div class="card">
+        <h2>2. Run Payroll &amp; 18-Month Queue</h2>
+        <label for="run-month">Payroll Period (YYYY-MM)</label>
+        <input id="run-month" type="text" value="2026-09" placeholder="2026-09" />
+        <label for="calc-emp">Employee ID (for Single Dry-Run / Payslip)</label>
+        <input id="calc-emp" type="text" value="EMP-0002" placeholder="EMP-0002" />
+        <div class="btn-row" style="margin-bottom: 8px;">
+          <button type="button" class="btn" onclick="runSinglePayroll()">Calculate Employee Month</button>
+          <button type="button" class="btn secondary" onclick="startBulkJob()">Run 18-Month Queue Job</button>
+        </div>
+        <div class="progress-wrap">
+          <div id="job-bar" class="progress-bar"></div>
+        </div>
+        <div id="payroll-status" class="status-box">Sign in, then run single payroll or trigger the 18-month background job.</div>
+      </div>
+    </div>
+
+    <!-- STEP 3: VIEW PAYSLIP -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h2 style="margin:0; border:none;">3. Interactive Payslip Viewer</h2>
+        <div class="btn-row" style="width:auto;">
+          <button type="button" class="btn outline" style="width:auto; padding:8px 14px;" onclick="loadPayslip()">View Payslip</button>
+          <button type="button" class="btn" style="width:auto; padding:8px 14px;" onclick="downloadPayslipPdf()">Download Official PDF</button>
+        </div>
+      </div>
+      <div id="payslip-container">
+        <div class="status-box">Click <strong>View Payslip</strong> after signing in to inspect earnings, deductions, and net take-home pay.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let jwtToken = "";
+    let activeJobTimer = null;
+
+    function fmtInr(val) {
+      const n = Number(val || 0);
+      return n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    async function doLogin(e) {
+      if (e) e.preventDefault();
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value;
+      const box = document.getElementById("auth-status");
+      box.innerHTML = "Authenticating...";
+      try {
+        const res = await fetch("/api/v1/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          box.innerHTML = `<span class="badge err">LOGIN FAILED</span> ${data.error ? data.error.message : JSON.stringify(data)}`;
+          return;
+        }
+        jwtToken = data.access_token;
+        box.innerHTML = `<span class="badge ok">AUTHENTICATED</span> User <strong>${data.user_id}</strong> (${data.employee_id}) &middot; Role: <strong>${data.role}</strong> &middot; Expires in ${data.expires_in}s`;
+        loadPayslip();
+      } catch (err) {
+        box.innerHTML = `<span class="badge err">ERROR</span> ${err.message}`;
+      }
+    }
+
+    async function runSinglePayroll() {
+      const box = document.getElementById("payroll-status");
+      if (!jwtToken) {
+        await doLogin();
+      }
+      const month = document.getElementById("run-month").value.trim();
+      const employee_id = document.getElementById("calc-emp").value.trim();
+      box.innerHTML = `Calculating payroll for <strong>${employee_id}</strong> in <strong>${month}</strong>...`;
+      try {
+        const res = await fetch("/api/v1/payroll/calculate", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${jwtToken}`
+          },
+          body: JSON.stringify({ employee_id, month })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          box.innerHTML = `<span class="badge err">ERROR</span> ${data.error ? data.error.message : JSON.stringify(data)}`;
+          return;
+        }
+        document.getElementById("job-bar").style.width = "100%";
+        box.innerHTML = `<span class="badge ok">CALCULATED</span> <strong>${data.employee_id}</strong> (${month}) &middot; Gross: <strong>&#8377;${fmtInr(data.gross_pay)}</strong> &middot; Deductions: <strong>&#8377;${fmtInr(data.total_deductions)}</strong> &middot; Net Pay: <strong>&#8377;${fmtInr(data.net_pay)}</strong>`;
+        await loadPayslip();
+      } catch (err) {
+        box.innerHTML = `<span class="badge err">ERROR</span> ${err.message}`;
+      }
+    }
+
+    async function startBulkJob() {
+      const box = document.getElementById("payroll-status");
+      if (!jwtToken) {
+        await doLogin();
+      }
+      box.innerHTML = "Dispatching 18-month background payroll job to queue...";
+      document.getElementById("job-bar").style.width = "5%";
+      try {
+        const res = await fetch("/api/v1/payroll/jobs/bulk-run", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${jwtToken}`
+          },
+          body: JSON.stringify({})
+        });
+        const job = await res.json();
+        if (!res.ok) {
+          box.innerHTML = `<span class="badge err">ERROR</span> ${job.error ? job.error.message : JSON.stringify(job)}`;
+          return;
+        }
+        pollJob(job.job_id);
+      } catch (err) {
+        box.innerHTML = `<span class="badge err">ERROR</span> ${err.message}`;
+      }
+    }
+
+    async function pollJob(jobId) {
+      const box = document.getElementById("payroll-status");
+      if (activeJobTimer) clearInterval(activeJobTimer);
+      const check = async () => {
+        const res = await fetch(`/api/v1/payroll/jobs/${jobId}`, {
+          headers: { "Authorization": `Bearer ${jwtToken}` }
+        });
+        const j = await res.json();
+        document.getElementById("job-bar").style.width = `${j.percent_complete || 0}%`;
+        box.innerHTML = `<span class="badge ${j.status === 'COMPLETED' ? 'ok' : ''}">${j.status}</span> Job <code>${j.job_id}</code> &middot; Months: <strong>${j.completed_months}/${j.total_months}</strong> (${j.percent_complete}%) &middot; Employees Processed: <strong>${j.employees_processed}</strong> &middot; Net Pay: <strong>&#8377;${fmtInr(j.total_net)}</strong>`;
+        if (j.status === "COMPLETED" || j.status === "FAILED") {
+          clearInterval(activeJobTimer);
+        }
+      };
+      await check();
+      activeJobTimer = setInterval(check, 600);
+    }
+
+    async function loadPayslip() {
+      const container = document.getElementById("payslip-container");
+      if (!jwtToken) {
+        await doLogin();
+      }
+      const month = document.getElementById("run-month").value.trim();
+      const empId = document.getElementById("calc-emp").value.trim();
+      const runId = `PR-${month}`;
+      container.innerHTML = `<div class="status-box">Loading payslip for <strong>${empId}</strong> (${runId})...</div>`;
+      try {
+        const res = await fetch(`/api/v1/payslips/${empId}/${runId}`, {
+          headers: { "Authorization": `Bearer ${jwtToken}` }
+        });
+        const p = await res.json();
+        if (!res.ok) {
+          container.innerHTML = `<div class="status-box"><span class="badge err">NOT FOUND</span> ${p.error ? p.error.message : JSON.stringify(p)}</div>`;
+          return;
+        }
+        container.innerHTML = `
+          <div class="slip-box">
+            <div class="slip-head">
+              <div>
+                <div style="font-size:1.1rem; font-weight:700; color:var(--primary);">${p.company}</div>
+                <div style="font-size:0.82rem; color:var(--muted);">Period: ${p.period_start} to ${p.period_end} &middot; Run: <strong>${p.run_id}</strong></div>
+              </div>
+              <div style="text-align:right;">
+                <span class="badge ok">VERIFIED PAYSLIP</span>
+                <div style="font-size:0.82rem; margin-top:4px;"><strong>${p.employee_name}</strong> (${p.employee_id})</div>
+                <div style="font-size:0.78rem; color:var(--muted);">${p.department || p.department_id} &middot; ${p.role || p.role_id}</div>
+              </div>
+            </div>
+            <div style="font-size:0.82rem; margin-bottom:10px; color:var(--muted);">
+              Calendar Days: <strong>${p.calendar_days}</strong> &middot;
+              Days Employed: <strong>${p.days_employed}</strong> &middot;
+              LOP Days: <strong>${p.lop_days}</strong> &middot;
+              Payable Days: <strong>${p.payable_days}</strong>
+            </div>
+            <div class="grid">
+              <table class="slip-table">
+                <tr><th>Earnings</th><th class="r">Amount (&#8377;)</th></tr>
+                <tr><td>Basic Salary</td><td class="r">${fmtInr(p.basic)}</td></tr>
+                <tr><td>House Rent Allowance (HRA)</td><td class="r">${fmtInr(p.hra)}</td></tr>
+                <tr><td>Conveyance Allowance</td><td class="r">${fmtInr(p.conveyance)}</td></tr>
+                <tr><td>Medical Allowance</td><td class="r">${fmtInr(p.medical)}</td></tr>
+                <tr><td>Special Allowance</td><td class="r">${fmtInr(p.special_allowance)}</td></tr>
+                <tr><td>Overtime (${p.overtime_hours_paid} h)</td><td class="r">${fmtInr(p.overtime_pay)}</td></tr>
+                <tr><td>Variable Pay</td><td class="r">${fmtInr(p.variable_pay)}</td></tr>
+                <tr class="tot"><td>Gross Earnings</td><td class="r">&#8377; ${fmtInr(p.gross_pay)}</td></tr>
+              </table>
+              <table class="slip-table">
+                <tr><th>Deductions</th><th class="r">Amount (&#8377;)</th></tr>
+                <tr><td>Provident Fund (PF)</td><td class="r">${fmtInr(p.pf_employee)}</td></tr>
+                <tr><td>Employee State Insurance (ESI)</td><td class="r">${fmtInr(p.esi_employee)}</td></tr>
+                <tr><td>Professional Tax (PT)</td><td class="r">${fmtInr(p.professional_tax)}</td></tr>
+                <tr><td>Income Tax (TDS)</td><td class="r">${fmtInr(p.tds)}</td></tr>
+                <tr><td>Other / Loan Recovery</td><td class="r">${fmtInr(p.other_deductions)}</td></tr>
+                <tr class="tot"><td>Total Deductions</td><td class="r">&#8377; ${fmtInr(p.total_deductions)}</td></tr>
+              </table>
+            </div>
+            <div class="net-banner">
+              <span>NET PAY (TAKE HOME)</span>
+              <span>&#8377; ${fmtInr(p.net_pay)}</span>
+            </div>
+          </div>
+        `;
+      } catch (err) {
+        container.innerHTML = `<div class="status-box"><span class="badge err">ERROR</span> ${err.message}</div>`;
+      }
+    }
+
+    async function downloadPayslipPdf() {
+      if (!jwtToken) await doLogin();
+      const month = document.getElementById("run-month").value.trim();
+      const empId = document.getElementById("calc-emp").value.trim();
+      const runId = `PR-${month}`;
+      const res = await fetch(`/api/v1/payslips/${empId}/${runId}/pdf`, {
+        headers: { "Authorization": `Bearer ${jwtToken}` }
+      });
+      if (!res.ok) {
+        alert("Could not download PDF payslip.");
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${empId}_${month}.pdf`;
+      a.click();
+    }
+  </script>
+</body>
+</html>

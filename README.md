@@ -4,8 +4,8 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.111-009688.svg)](https://fastapi.tiangolo.com/)
 [![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-336791.svg)](https://www.postgresql.org/)
 [![SQLAlchemy 2.0](https://img.shields.io/badge/SQLAlchemy-2.0-red.svg)](https://www.sqlalchemy.org/)
-[![Pytest](https://img.shields.io/badge/Pytest-142%20Passed-brightgreen.svg)](https://docs.pytest.org/)
-[![Status](https://img.shields.io/badge/Phase%201--3-Completed%20%26%20Verified-success.svg)]()
+[![Pytest](https://img.shields.io/badge/Pytest-147%20Passed%20(92%25%20Cov)-brightgreen.svg)](https://docs.pytest.org/)
+[![Status](https://img.shields.io/badge/Phase%201--4%20(Tasks%201--17)-v1.0.0--rc1%20Verified-success.svg)]()
 
 > **Aura Workforce (Growmar) — 20-Day Engineering Internship Submission**  
 > **Candidate Name:** Santu Nandi  
@@ -39,7 +39,7 @@ Growmar-Employee-Project/
 | **[Phase 1](./phase-1/)** | **Tasks 1–5: Core HR & Employee Data Model**<br>• Normalized 7-table schema & Alembic migrations<br>• Employee CRUD API & single-transaction seed loader<br>• Salary revision history & effective dating<br>• Data verification engine (`scripts/verify_data.py`) | **Done** | **18 / 18** | • [Phase 1 Folder](./phase-1/)<br>• [Phase 1 PDF Report](./phase-1/Python_SANTU_NANDI_Phase1_Report.pdf)<br>• [Phase 1 README](./phase-1/README.md) |
 | **[Phase 2](./phase-2/)** | **Tasks 6–10: Attendance, Payroll & General Ledger**<br>• Chunked loader for 150,155 attendance records<br>• 13-rule `Decimal` payroll engine (100.00% match across 7,340 rows)<br>• WeasyPrint payslip PDF generation with Indian currency format<br>• 47-account double-entry ledger with immutable posted entries<br>• GST billing & accounts receivable (Check 3 verified) | **Done** | **114 / 114** | • [Phase 2 Folder](./phase-2/)<br>• [Phase 2 PDF Report](./phase-2/Python_Santu_Nandi_Phase2_Report.pdf)<br>• [Phase 2 README](./phase-2/README.md) |
 | **[Phase 3](./phase-3/)** | **Tasks 11–15: AP/AR, Auth/RBAC, Dynamic Taxes & Board Reports**<br>• Vendor bill workflow (`2001`) & duplicate detector<br>• Atomic payroll-to-ledger postings & Check 2 reconciliation<br>• Bcrypt hashing, 30-min JWT, refresh rotation & 3-role RBAC<br>• Configurable tax slabs as data & monthly PF/ESI/TDS reports<br>• Trial Balance, Profit & Loss, Balance Sheet (`Assets = Liab + Eq + Profit`) | **Done** | **142 / 142** | • [Phase 3 Folder](./phase-3/)<br>• [Phase 3 PDF Report](./phase-3/Python_Santu_Nandi_Phase3_Report.pdf)<br>• [Phase 3 Review Markdown](./phase-3/reports/phase_3_review.md)<br>• [Financial Screenshots](./phase-3/reports/evidence/) |
-| **[Phase 4](./phase-4/)** | **Tasks 16–20: Production Testing, Packaging & Release**<br>• Hypothesis property-based testing for tax & proration<br>• Multi-stage Docker container hardening & non-root security<br>• Query optimization, execution plans & performance benchmarks<br>• Final release packaging, runbooks & OpenAPI documentation | **In Progress** | *Upcoming* | • [Phase 4 Folder](./phase-4/)<br>• [Phase 4 Roadmap](./phase-4/README.md) |
+| **[Phase 4](./phase-4/)** | **Tasks 16–17: Release Candidate (`v1.0.0-rc1`) & Production Deployment**<br>• 18-month bulk payroll background job queue (Redis 7 + Celery 5.4) & progress API<br>• Full `/api/v1` API versioning & mobile-responsive UX Portal (`/ui`)<br>• 147 passing tests (`92%` coverage; weakest module `attendance.py` raised `51% -> 93%`)<br>• Hardened non-root `Dockerfile`, 4-service `docker-compose.yml` (`db`, `redis`, `api`, `worker`), `smoke_test.py` & GitHub Actions CI | **Tasks 16–17 Done** | **147 / 147** | • [Phase 4 Folder](./phase-4/)<br>• [Phase 4 README & Hosting Table](./phase-4/README.md)<br>• [Smoke Test Suite](./phase-4/smoke_test.py)<br>• [GitHub Actions CI](./.github/workflows/ci.yml) |
 
 ---
 

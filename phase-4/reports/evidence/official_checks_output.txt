@@ -1,0 +1,10 @@
+PASS  COUNTS     all tables match the sheets
+PASS  ORG LINKS  0 broken or self manager links
+PASS  DATES      0 rows with end before start
+PASS  PAY        0 employees without pay, 0 overlaps, 0 gaps
+PASS  MONEY      0 negative amounts, 0 wrong pct_change
+PASS  CHECK 1 (LEDGER TRIAL BALANCE)  entries=2524, lines=6784, total_debit=5,298,104,813.57, total_credit=5,298,104,813.57, unbalanced_entries=0
+PASS  CHECK 2 (PAYROLL -> LEDGER)     18/18 payroll runs reconcile with PAYROLL_RUN journal entries (diff=0.00)
+PASS  CHECK 3 (RECEIVABLES -> 1100)   ledger_1100=139,394,278.00, open_invoices_due=139,394,278.00 (62 open), diff=0.00, draft_or_cancelled_posted=0
+PASS  CHECK 4 (PAYABLES -> 2001)      ledger_2001=11,646,021.20, unpaid_expenses=11,646,021.20 (23 unpaid), diff=0.00
+PASS  TRIAL BALANCE  accounts=38  total_debit=1,518,309,423.07  total_credit=1,518,309,423.07  mismatches=0

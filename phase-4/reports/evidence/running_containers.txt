@@ -1,0 +1,5 @@
+CONTAINER ID   IMAGE            COMMAND                  CREATED         STATUS                   PORTS                                         NAMES
+7cbafafa845b   phase-4-api      "python -m scripts.s…"   16 minutes ago  Up 16 minutes (healthy)  0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp   phase-4-api-1
+576572037dc4   phase-4-worker   "celery -A app.servi…"   16 minutes ago  Up 16 minutes            8000/tcp                                      phase-4-worker-1
+fc42ae2d648f   redis:7-alpine   "docker-entrypoint.s…"   22 minutes ago  Up 22 minutes (healthy)  0.0.0.0:6379->6379/tcp, [::]:6379->6379/tcp   phase-4-redis-1
+eb6cc5b1fe39   postgres:16      "docker-entrypoint.s…"   22 minutes ago  Up 22 minutes (healthy)  0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp   phase-4-db-1
