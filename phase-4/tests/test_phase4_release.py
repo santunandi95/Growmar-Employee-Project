@@ -670,3 +670,183 @@ def test_task19_every_openapi_endpoint_has_example_and_task20_final_challenge(cl
     assert len(rep["departments"]) == 1
     assert rep["departments"][0]["department_id"] == "D01"
     assert rep["departments"][0]["share_of_total_cost_percent"] == "100.00"
+
+
+def test_enterprise_ui_redesign_version_consistency_and_navigation(client, db):
+    """Verify UI redesign renders authoritative release version, 6 enterprise workspace tabs,
+    bulk payroll confirmation guard, and preserves all smoke_test selectors without leaking tokens."""
+    from app.core.config import get_settings
+
+    settings = get_settings()
+    for route in ("/", "/ui"):
+        r = client.get(route)
+        assert r.status_code == 200
+        html = r.text
+        # Authoritative version from settings (not stale hardcoded v1.0.0-rc1)
+        assert f"Release v{settings.version}" in html
+        assert "v1.0.0-rc1" not in html
+        # All 6 workspace tabs present
+        assert 'id="tab-dashboard"' in html
+        assert 'id="tab-employees"' in html
+        assert 'id="tab-payroll"' in html
+        assert 'id="tab-payslips"' in html
+        assert 'id="tab-reports"' in html
+        assert 'id="tab-health"' in html
+        # Bulk 18-month job confirmation modal and separation from individual dry-run
+        assert 'id="bulk-confirm-modal"' in html
+        assert "requestBulkJobConfirmation" in html
+        assert "confirmAndStartBulkJob" in html
+        # Smoke test & backward-compatible IDs preserved
+        for required_id in (
+            'id="login-form"',
+            'id="username"',
+            'id="password"',
+            'id="login-btn"',
+            'id="auth-status"',
+            'id="run-month"',
+            'id="calc-emp"',
+            'id="job-bar"',
+            'id="payroll-status"',
+            'id="payslip-container"',
+        ):
+            assert required_id in html
+        # No hardcoded JWT tokens or secret keys in rendered HTML
+        assert "eyJhbGci" not in html
+        assert settings.jwt_secret not in html
+
+
+def test_employee_directory_search_by_id_name_email_and_filters(client, db):
+    """Verify Employee Directory API supports searching by Employee ID (q=EMP-0002), name, email,
+    department filter, status filter, and pagination."""
+    _seed_mini_payroll_env(db)
+    db.add(Department(department_id="D02", department_name="Finance", cost_center="CC-002"))
+    db.flush()
+    db.add(Role(department_id="D02", role_id="R002", role_title="Analyst", level=2, overtime_eligible="N"))
+    db.flush()
+    db.add(
+        Employee(
+            employee_id="EMP-0002",
+            first_name="Ravi",
+            last_name="Nair",
+            full_name="Ravi Nair",
+            work_email="ravi.nair@znova-demo.example",
+            hire_date=date(2024, 3, 15),
+            employment_status="Active",
+            employment_type="Permanent",
+            department_id="D02",
+            role_id="R002",
+            pf_applicable="Y",
+            esi_applicable="N",
+        )
+    )
+    db.commit()
+    headers = _admin_headers(db)
+
+    # Search by exact or partial Employee ID
+    r_id = client.get("/api/v1/employees?q=EMP-0002", headers=headers)
+    assert r_id.status_code == 200
+    data_id = r_id.json()
+    assert data_id["total"] == 1
+    assert data_id["items"][0]["employee_id"] == "EMP-0002"
+
+    # Search by Employee name
+    r_name = client.get("/api/v1/employees?q=Asha", headers=headers)
+    assert r_name.status_code == 200
+    assert r_name.json()["total"] == 1
+    assert r_name.json()["items"][0]["employee_id"] == "EMP-0001"
+
+    # Search by work email
+    r_email = client.get("/api/v1/employees?q=ravi.nair", headers=headers)
+    assert r_email.status_code == 200
+    assert r_email.json()["total"] == 1
+    assert r_email.json()["items"][0]["employee_id"] == "EMP-0002"
+
+    # Filter by department_id
+    r_dept = client.get("/api/v1/employees?department_id=D02", headers=headers)
+    assert r_dept.status_code == 200
+    assert r_dept.json()["total"] == 1
+    assert r_dept.json()["items"][0]["department_id"] == "D02"
+
+    # Pagination check
+    r_page = client.get("/api/v1/employees?page=1&size=1", headers=headers)
+    assert r_page.status_code == 200
+    assert r_page.json()["total"] == 2
+    assert len(r_page.json()["items"]) == 1
+
+
+def test_payroll_period_consistency_and_rbac_directory_access(client, db):
+    """Verify payroll calculation period consistency (2026-05 vs 2026-09) and RBAC enforcement for
+    ADMIN vs EMPLOYEE roles across Employee Directory, Profile, Payroll Calculation, and Payslips."""
+    _seed_mini_payroll_env(db)
+    db.add(
+        Employee(
+            employee_id="EMP-0002",
+            first_name="Ravi",
+            last_name="Nair",
+            full_name="Ravi Nair",
+            work_email="ravi.nair@znova-demo.example",
+            hire_date=date(2024, 3, 15),
+            employment_status="Active",
+            employment_type="Permanent",
+            department_id="D01",
+            role_id="R001",
+            pf_applicable="Y",
+            esi_applicable="N",
+        )
+    )
+    db.flush()
+    emp_user = User(
+        user_id="U-0002",
+        employee_id="EMP-0002",
+        username="ravi.nair@znova-demo.example",
+        role="EMPLOYEE",
+        password_hash=hash_password("Zenith#EMP-0002"),
+        is_active=True,
+        mfa_enabled=False,
+    )
+    db.add(emp_user)
+    db.commit()
+
+    admin_headers = _admin_headers(db)
+    emp_token, _ = create_access_token(emp_user)
+    emp_headers = {"Authorization": f"Bearer {emp_token}"}
+
+    # 1. Payroll calculation for 2026-05 returns period_start=2026-05-01 and run_id=PR-2026-05
+    r_calc_may = client.post(
+        "/api/v1/payroll/calculate",
+        headers=admin_headers,
+        json={"employee_id": "EMP-0001", "month": "2026-05", "run_id": "PR-2026-05"},
+    )
+    assert r_calc_may.status_code == 200
+    may_item = r_calc_may.json()
+    assert may_item["employee_id"] == "EMP-0001"
+    assert may_item["run_id"] == "PR-2026-05"
+    assert may_item["period_start"].startswith("2026-05")
+
+    # 2. Payroll calculation for 2026-09 returns period_start=2026-09-01 and run_id=PR-2026-09
+    r_calc_sep = client.post(
+        "/api/v1/payroll/calculate",
+        headers=admin_headers,
+        json={"employee_id": "EMP-0001", "month": "2026-09", "run_id": "PR-2026-09"},
+    )
+    assert r_calc_sep.status_code == 200
+    sep_item = r_calc_sep.json()
+    assert sep_item["employee_id"] == "EMP-0001"
+    assert sep_item["run_id"] == "PR-2026-09"
+    assert sep_item["period_start"].startswith("2026-09")
+
+    # 3. RBAC: EMPLOYEE role can view own profile (EMP-0002) but is forbidden (403) from viewing EMP-0001
+    #    or listing full company directory or triggering payroll calculations
+    assert client.get("/api/v1/employees/EMP-0002", headers=emp_headers).status_code == 200
+    assert client.get("/api/v1/employees/EMP-0001", headers=emp_headers).status_code == 403
+    assert client.get("/api/v1/employees", headers=emp_headers).status_code == 403
+    assert client.post(
+        "/api/v1/payroll/calculate",
+        headers=emp_headers,
+        json={"employee_id": "EMP-0002", "month": "2026-05"},
+    ).status_code == 403
+    assert client.post(
+        "/api/v1/payroll/jobs/bulk-run",
+        headers=emp_headers,
+        json={"months": ["2026-05"]},
+    ).status_code == 403

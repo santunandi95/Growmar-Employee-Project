@@ -39,7 +39,13 @@ def list_employees(db: Session, *, page: int, size: int, sort: str | None, q: st
         stmt = stmt.where(Employee.is_active == filters["is_active"])
     if q:
         like = f"%{q.strip()}%"
-        stmt = stmt.where(or_(Employee.full_name.ilike(like), Employee.work_email.ilike(like)))
+        stmt = stmt.where(
+            or_(
+                Employee.employee_id.ilike(like),
+                Employee.full_name.ilike(like),
+                Employee.work_email.ilike(like),
+            )
+        )
     field, desc = ("employee_id", False)
     if sort:
         desc = sort.startswith("-")
