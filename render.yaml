@@ -1,4 +1,4 @@
-# Render Blueprint for Task 17 (Release to Production)
+# Render Blueprint for Task 17 
 # Deploy from GitHub tag v1.0.0-rc1 with Hosted PostgreSQL, Redis, API Web Service, and Celery Worker.
 databases:
   - name: ledgerforge-db
