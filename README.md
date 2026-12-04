@@ -1,4 +1,4 @@
-# LedgerForge — Core Payroll, Accounting & Employee Data Engine
+# LedgerForge — Core Payroll, Accounting & Employee Data Engine...
 
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.111-009688.svg)](https://fastapi.tiangolo.com/)
