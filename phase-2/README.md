@@ -1,4 +1,4 @@
-# LedgerForge: Core Payroll, Accounting & Employee Data Engine
+# LedgerForge: Core Payroll, Accounting & Employee Data Engine...
 
 WorkforceOS · Section 1 · Zenith Nova Technologies Pvt Ltd (fictional, fake data only).
 FastAPI + PostgreSQL 16, run with Docker Compose. Status: **Phase 2 Complete (Tasks 1–10: Foundation, Attendance, Leave, Payroll Engine, Payslip PDFs, Double-Entry Ledger & Billing/Receivables)**.
