@@ -1,4 +1,4 @@
-# LedgerForge API Contract v1
+# LedgerForge API Contract v1...
 
 Base path: `/api/v1`.
 Response field names follow the column names of the workbook sheets.
