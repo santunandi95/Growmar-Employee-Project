@@ -31,16 +31,16 @@ Rules (all money uses Decimal with ROUND_HALF_UP, never float):
     employer_cost = gross + pf_employer + esi_employer
 """
 from __future__ import annotations
-
 import calendar
+
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Optional
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
 
+from sqlalchemy.orm import Session
 from app.models.attendance import Attendance
 from app.models.hr import Employee, EmployeeAssignment, Role
 from app.models.payroll import PayrollAdjustment
